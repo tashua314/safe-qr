@@ -30,8 +30,8 @@ xcodebuild -project SafeQR/SafeQR.xcodeproj -scheme SafeQR \
 ## 実機測定の準備
 
 1. 署名付きReleaseを実機へインストールし、ソースのコミット・ビルド構成・端末/OS・開始日時を記録する。開発用exportをApp Store配布成功と扱わない。
-2. USB接続・ロック解除・信頼・開発者モードを確認する。`xcrun devicectl list devices` と `xcrun xctrace list devices` で現在の接続を確認する。端末詳細の取得だけでは、キャッシュされた情報を実接続と誤認する場合がある。
-3. ミラーリングを終了し、実カメラ映像を確認する。測定中に画面がロックされたり、別アプリへ移ったりした時間は記録する。
+2. USBまたはXcodeのWi-Fi接続を使い、ロック解除・信頼・デベロッパモードを確認する。Xcode 27とiOS 27以降では、同じWi-Fi上でDevice Hubの「＋」→「Pair Nearby Device…」から[無線でペアリング](https://developer.apple.com/documentation/xcode/managing-your-simulated-and-physical-devices-in-device-hub)できる。`xcrun devicectl list devices` と `xcrun xctrace list devices` に加え、実機上で検証版の起動を確認する。ペアリング済みでも切断されている場合がある。
+3. ミラーリングとDevice Hubの「View Screen」を終了し、実機のカメラ映像を確認する。[遠隔操作中はカメラの使用に制約がある](https://developer.apple.com/documentation/xcode/interacting-with-your-app-in-device-hub)。測定中に画面がロックされたり、別アプリへ移ったりした時間は記録する。
 4. 照明・画面輝度・ライト・外部チェック設定、通信、充電/ケーブル接続、電池残量、他アプリの使用状況を記録する。USB給電中の電池残量変化から、非充電時の消費を推定しない。
 5. 履歴を消す再インストールや、他アプリにも影響するプライバシー設定のリセットを無断で行わない。
 
@@ -47,6 +47,10 @@ xcrun xctrace record --template 'Activity Monitor' \
   --device "$SAFEQR_DEVICE_UDID" --attach SafeQR \
   --time-limit 30m --output .artifacts/device-qa/camera-30m.trace
 ```
+
+Wi-Fiで個別指定が失敗したときは、検証版のインストール先と実行パス、PIDを照合してから、Activity Monitorの全プロセス記録を非公開の場所に保存し、該当PIDだけを集計する。プロセス名だけで通常版と区別しない。終了理由と記録時間を確認し、切断による短い記録は除外する。
+
+CPUは初回の値なしを除き、区間の単純平均と最大を記録する。区間長が不均一なときは各区間のCPU使用率にその区間の長さを掛けて合計し、有効区間の合計時間で割る。累積CPU時間の増分でも検算する。実例は[2026年12月の実機検証](release-validation.md)を参照。
 
 最初の10分記録は疎通・予備測定とし、30分連続使用の判定とは区別する。既存traceを上書きせず、再実行時は別の出力名を使う。起動前からの割当が必要な場合はInstrumentsの起動計測を選ぶ。
 
