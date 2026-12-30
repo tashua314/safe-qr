@@ -6,7 +6,7 @@ import UIKit
  * スキャン履歴表示画面
  * - 最大50件の履歴を最新順で表示
  * - タイトル付きリスト（タイトル取得失敗時はドメインを表示）
- * - 安全性バッジ（SAFE/注意/危険）
+ * - 判定と確認経路
  * - スワイプ削除、全削除機能
  * - 履歴項目タップで再度そのURLを開く
  */
@@ -17,7 +17,7 @@ class HistoryViewController: UIViewController {
     private let tableView = UITableView()
 
     /// 空状態を示すビュー
-    private let emptyStateView = UIView()
+    private let emptyStateView = UIScrollView()
 
     /// 空状態アイコンラベル
     private let emptyIconLabel = UILabel()
@@ -56,7 +56,6 @@ class HistoryViewController: UIViewController {
         setupNavigationBar()
         setupTableView()
         setupEmptyStateView()
-        loadHistoryData()
         bindURLAccess()
     }
 
@@ -79,7 +78,7 @@ class HistoryViewController: UIViewController {
                 let ready = status == .ready
                 self.tableView.isUserInteractionEnabled = ready
                 self.navigationItem.rightBarButtonItem?.isEnabled = ready && !self.scanRecords.isEmpty
-                self.navigationItem.prompt = status == .processing ? "安全性を確認中..." : nil
+                self.navigationItem.prompt = status == .processing ? "安全性を確認中…" : self.accessModel.historyWarning
             }.store(in: &cancellables)
         accessModel.$evaluationResult.compactMap { $0 }
             .receive(on: DispatchQueue.main)
@@ -103,7 +102,8 @@ class HistoryViewController: UIViewController {
 
     private func handleAccessResult(_ result: URLEvaluationResult) {
         guard accessModel.isCurrent(result) else { return }
-        guard result.requiresConfirmation else { accessModel.approve(result)
+        guard result.requiresConfirmation else {
+            accessModel.approve(result)
             return
         }
         let confirmation = OpenConfirmViewController(
@@ -111,8 +111,9 @@ class HistoryViewController: UIViewController {
             isExternalCheckUnverified: result.evaluationMethod == .fallback,
             googleThreats: result.googleThreats
         )
-        confirmation.onUserDecision = { [weak self] approved in
-            if approved { self?.accessModel.approve(result) } else { self?.accessModel.cancel(result) }
+        confirmation.onUserDecision = { [weak self] decision in
+            self?.accessModel.decide(decision, for: result)
+            if decision != .open { self?.loadHistoryData() }
         }
         present(confirmation, animated: true)
     }
@@ -156,6 +157,8 @@ class HistoryViewController: UIViewController {
      * テーブルビューの設定
      */
     private func setupTableView() {
+        tableView.rowHeight = UITableView.automaticDimension
+        tableView.estimatedRowHeight = 156
         tableView.delegate = self
         tableView.dataSource = self
         tableView.translatesAutoresizingMaskIntoConstraints = false
@@ -196,12 +199,13 @@ class HistoryViewController: UIViewController {
 
         // Auto Layout設定
         NSLayoutConstraint.activate([
-            emptyStateView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            emptyStateView.centerYAnchor.constraint(equalTo: view.centerYAnchor),
-            emptyStateView.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor, constant: 40),
-            emptyStateView.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -40),
+            emptyStateView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            emptyStateView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+            emptyStateView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 24),
+            emptyStateView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -24),
+            emptyStateView.contentLayoutGuide.widthAnchor.constraint(equalTo: emptyStateView.frameLayoutGuide.widthAnchor),
 
-            emptyIconLabel.topAnchor.constraint(equalTo: emptyStateView.topAnchor),
+            emptyIconLabel.topAnchor.constraint(equalTo: emptyStateView.contentLayoutGuide.topAnchor, constant: 48),
             emptyIconLabel.centerXAnchor.constraint(equalTo: emptyStateView.centerXAnchor),
 
             emptyMessageLabel.topAnchor.constraint(equalTo: emptyIconLabel.bottomAnchor, constant: 16),
@@ -211,7 +215,7 @@ class HistoryViewController: UIViewController {
             emptyDescriptionLabel.topAnchor.constraint(equalTo: emptyMessageLabel.bottomAnchor, constant: 8),
             emptyDescriptionLabel.leadingAnchor.constraint(equalTo: emptyStateView.leadingAnchor),
             emptyDescriptionLabel.trailingAnchor.constraint(equalTo: emptyStateView.trailingAnchor),
-            emptyDescriptionLabel.bottomAnchor.constraint(equalTo: emptyStateView.bottomAnchor)
+            emptyDescriptionLabel.bottomAnchor.constraint(equalTo: emptyStateView.contentLayoutGuide.bottomAnchor, constant: -24)
         ])
     }
 
@@ -231,7 +235,8 @@ class HistoryViewController: UIViewController {
      */
     private func setupEmptyMessageLabel() {
         emptyMessageLabel.text = "まだ履歴はありません"
-        emptyMessageLabel.font = UIFont.systemFont(ofSize: 20, weight: .medium)
+        emptyMessageLabel.font = .preferredFont(forTextStyle: .headline)
+        emptyMessageLabel.numberOfLines = 0
         emptyMessageLabel.textColor = .label
         emptyMessageLabel.textAlignment = .center
         emptyMessageLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -244,7 +249,7 @@ class HistoryViewController: UIViewController {
      */
     private func setupEmptyDescriptionLabel() {
         emptyDescriptionLabel.text = "QRを読み取るとここに表示されます"
-        emptyDescriptionLabel.font = UIFont.systemFont(ofSize: 16)
+        emptyDescriptionLabel.font = .preferredFont(forTextStyle: .body)
         emptyDescriptionLabel.textColor = .secondaryLabel
         emptyDescriptionLabel.textAlignment = .center
         emptyDescriptionLabel.numberOfLines = 0
@@ -259,11 +264,19 @@ class HistoryViewController: UIViewController {
      * 履歴データの読み込み
      */
     private func loadHistoryData() {
-        scanRecords = (try? historyRepository.getAllRecords()) ?? []
-
-        DispatchQueue.main.async { [weak self] in
-            self?.updateUI()
+        do {
+            scanRecords = try historyRepository.getAllRecords()
+            emptyIconLabel.text = "📝"
+            emptyMessageLabel.text = "まだ履歴はありません"
+            emptyDescriptionLabel.text = "QRを読み取るとここに表示されます"
+        } catch {
+            AppLog.error(.historyReadFailed, code: (error as NSError).code)
+            scanRecords = []
+            emptyIconLabel.text = "⚠️"
+            emptyMessageLabel.text = "履歴を読み込めません"
+            emptyDescriptionLabel.text = "端末の空き容量を確認し、アプリを開き直してください。"
         }
+        updateUI()
     }
 
     /**
@@ -347,7 +360,13 @@ class HistoryViewController: UIViewController {
      * 全履歴削除処理
      */
     private func deleteAllHistory() {
-        historyRepository.deleteAllScanRecords()
+        do {
+            try historyRepository.deleteAllRecords()
+        } catch {
+            AppLog.error(.historyDeleteFailed, code: (error as NSError).code)
+            showErrorAlert("履歴を削除できませんでした。時間をおいてお試しください。")
+            return
+        }
         scanRecords.removeAll()
 
         // 編集モード終了
@@ -372,7 +391,13 @@ class HistoryViewController: UIViewController {
         let scanRecord = scanRecords[indexPath.row]
 
         // リポジトリから削除
-        historyRepository.deleteScanRecord(by: scanRecord.id)
+        do {
+            try historyRepository.deleteRecord(with: scanRecord.id)
+        } catch {
+            AppLog.error(.historyDeleteFailed, code: (error as NSError).code)
+            showErrorAlert("履歴を削除できませんでした。時間をおいてお試しください。")
+            return
+        }
 
         // ローカル配列から削除
         scanRecords.remove(at: indexPath.row)

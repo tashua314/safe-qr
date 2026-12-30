@@ -22,6 +22,13 @@ class ScannerUIManager: ScannerUIManagerProtocol {
 
     private weak var viewController: UIViewController?
     private var buttonActions: ButtonActions?
+    var historyWarning: String? {
+        didSet {
+            if currentStatus == .ready { updateStatusLabel(for: .ready) }
+        }
+    }
+
+    private var currentStatus: ScanStatus = .ready
     private var isUIConfigured = false
 
     // MARK: - Button Actions Container
@@ -93,8 +100,13 @@ class ScannerUIManager: ScannerUIManagerProtocol {
     }
 
     private func configureGuideLabel() {
-        guideLabel.text = "QRコードをカメラで読み取ってください"
-        guideLabel.font = AppConstants.Fonts.body
+        guideLabel.text = "QRコードを枠に合わせます"
+        guideLabel.font = .preferredFont(forTextStyle: .body)
+        guideLabel.adjustsFontForContentSizeCategory = true
+        guideLabel.accessibilityIdentifier = "scanner-guide"
+        guideLabel.backgroundColor = AppConstants.Colors.overlayBackground
+        guideLabel.layer.cornerRadius = 8
+        guideLabel.clipsToBounds = true
         guideLabel.textColor = .white
         guideLabel.textAlignment = .center
         guideLabel.numberOfLines = 0
@@ -120,7 +132,9 @@ class ScannerUIManager: ScannerUIManagerProtocol {
 
     private func configureStatusLabel() {
         statusLabel.text = "スキャン準備中..."
-        statusLabel.font = AppConstants.Fonts.caption
+        statusLabel.font = .preferredFont(forTextStyle: .footnote)
+        statusLabel.adjustsFontForContentSizeCategory = true
+        statusLabel.backgroundColor = AppConstants.Colors.overlayBackground
         statusLabel.textColor = .white
         statusLabel.textAlignment = .center
         statusLabel.numberOfLines = 0
@@ -136,77 +150,24 @@ class ScannerUIManager: ScannerUIManagerProtocol {
         let button = UIButton(type: .system)
 
         // iOS 15+ のUIButtonConfigurationを使用
-        if #available(iOS 15.0, *) {
-            var config = UIButton.Configuration.filled()
-            config.title = title
-            config.image = UIImage(systemName: systemImage)
-            config.imagePadding = 4
-            config.contentInsets = NSDirectionalEdgeInsets(
-                top: 8,
-                leading: 12,
-                bottom: 8,
-                trailing: 12
-            )
-            config.baseBackgroundColor = AppConstants.Colors.overlayBackground
-            config.baseForegroundColor = .white
-            config.cornerStyle = .medium
-
-            button.configuration = config
-        } else {
-            // iOS 14以下のフォールバック
-            button.setTitle(title, for: .normal)
-            button.setImage(UIImage(systemName: systemImage), for: .normal)
-            button.titleLabel?.font = AppConstants.Fonts.button
-            button.setTitleColor(.white, for: .normal)
-            button.tintColor = .white
-            button.backgroundColor = AppConstants.Colors.overlayBackground
-            button.layer.cornerRadius = AppConstants.UI.overlayCornerRadius
-            setButtonContentInsets(button, insets: AppConstants.UI.buttonPadding)
-            button.imageEdgeInsets = UIEdgeInsets(top: 0, left: -4, bottom: 0, right: 4)
+        button.accessibilityLabel = title
+        var config = UIButton.Configuration.filled()
+        config.image = UIImage(systemName: systemImage)
+        config.imagePadding = 6
+        config.contentInsets = .init(top: 8, leading: 12, bottom: 8, trailing: 12)
+        config.baseBackgroundColor = AppConstants.Colors.overlayBackground
+        config.baseForegroundColor = .white
+        config.cornerStyle = .medium
+        button.configuration = config
+        button.configurationUpdateHandler = { control in
+            let category = control.traitCollection.preferredContentSizeCategory
+            control.configuration?.title = category.isAccessibilityCategory ? nil : title
         }
-
         button.translatesAutoresizingMaskIntoConstraints = false
+        button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        button.widthAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
         return button
     }
-
-    /**
-     * ボタンのコンテンツインセット設定（iOS 15以降対応）
-     */
-    private func setButtonContentInsets(_ button: UIButton, insets: UIEdgeInsets) {
-        if #available(iOS 15.0, *) {
-            // iOS 15以降はUIButton.Configurationを使用
-            var config: UIButton.Configuration
-
-            // オーバーレイボタンは統一スタイル
-            config = UIButton.Configuration.filled()
-            config.baseBackgroundColor = AppConstants.Colors.overlayBackground
-            config.baseForegroundColor = .white
-            config.cornerStyle = .medium
-
-            config.contentInsets = NSDirectionalEdgeInsets(
-                top: insets.top,
-                leading: insets.left,
-                bottom: insets.bottom,
-                trailing: insets.right
-            )
-
-            // タイトルとイメージを保持してからConfigurationを設定
-            let title = button.title(for: .normal)
-            let image = button.image(for: .normal)
-            button.configuration = config
-            if let title = title {
-                button.setTitle(title, for: .normal)
-            }
-            if let image = image {
-                button.setImage(image, for: .normal)
-            }
-        } else {
-            // iOS 13-14は従来のcontentEdgeInsetsを使用
-            button.contentEdgeInsets = insets
-        }
-    }
-
-    // MARK: - Auto Layout Setup
 
     private func setupAutoLayout() {
         guard let viewController = viewController, let view = viewController.view else { return }
@@ -221,55 +182,38 @@ class ScannerUIManager: ScannerUIManagerProtocol {
         view.addSubview(lightButton)
 
         // Camera Preview (Full screen)
+        let safe = view.safeAreaLayoutGuide
+        let side = scanOverlayView.widthAnchor.constraint(equalToConstant: 250)
+        side.priority = UILayoutPriority(700)
+        let center = scanOverlayView.centerYAnchor.constraint(equalTo: safe.centerYAnchor)
+        center.priority = .defaultLow
         NSLayoutConstraint.activate([
             cameraPreviewView.topAnchor.constraint(equalTo: view.topAnchor),
             cameraPreviewView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             cameraPreviewView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            cameraPreviewView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
-        ])
-
-        // Guide Label (Top center)
-        NSLayoutConstraint.activate([
-            guideLabel.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 60),
-            guideLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: AppConstants.UI.standardMargin),
-            guideLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -AppConstants.UI.standardMargin)
-        ])
-
-        // Scan Overlay (Center)
-        NSLayoutConstraint.activate([
-            scanOverlayView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            scanOverlayView.centerYAnchor.constraint(equalTo: view.centerYAnchor),
-            scanOverlayView.widthAnchor.constraint(equalToConstant: 250),
-            scanOverlayView.heightAnchor.constraint(equalToConstant: 250)
-        ])
-
-        // Status Label (Below overlay)
-        NSLayoutConstraint.activate([
-            statusLabel.topAnchor.constraint(equalTo: scanOverlayView.bottomAnchor, constant: 20),
-            statusLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: AppConstants.UI.standardMargin),
-            statusLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -AppConstants.UI.standardMargin)
-        ])
-
-        // History Button (Top left)
-        NSLayoutConstraint.activate([
-            historyButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: AppConstants.UI.standardMargin),
-            historyButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: AppConstants.UI.standardMargin)
-        ])
-
-        // Settings Button (Top right)
-        NSLayoutConstraint.activate([
-            settingsButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: AppConstants.UI.standardMargin),
-            settingsButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -AppConstants.UI.standardMargin)
-        ])
-
-        // Light Button (Bottom center)
-        NSLayoutConstraint.activate([
-            lightButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -AppConstants.UI.standardMargin),
-            lightButton.centerXAnchor.constraint(equalTo: view.centerXAnchor)
+            cameraPreviewView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            historyButton.topAnchor.constraint(equalTo: safe.topAnchor, constant: 8),
+            historyButton.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: 16),
+            settingsButton.topAnchor.constraint(equalTo: historyButton.topAnchor),
+            settingsButton.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -16),
+            settingsButton.leadingAnchor.constraint(greaterThanOrEqualTo: historyButton.trailingAnchor, constant: 12),
+            guideLabel.topAnchor.constraint(equalTo: historyButton.bottomAnchor, constant: 12),
+            guideLabel.topAnchor.constraint(greaterThanOrEqualTo: settingsButton.bottomAnchor, constant: 8),
+            guideLabel.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: 16),
+            guideLabel.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -16),
+            scanOverlayView.topAnchor.constraint(greaterThanOrEqualTo: guideLabel.bottomAnchor, constant: 10),
+            scanOverlayView.centerXAnchor.constraint(equalTo: safe.centerXAnchor),
+            scanOverlayView.widthAnchor.constraint(lessThanOrEqualTo: safe.widthAnchor, constant: -32),
+            scanOverlayView.heightAnchor.constraint(equalTo: scanOverlayView.widthAnchor),
+            side, center,
+            statusLabel.topAnchor.constraint(equalTo: scanOverlayView.bottomAnchor, constant: 10),
+            statusLabel.leadingAnchor.constraint(equalTo: guideLabel.leadingAnchor),
+            statusLabel.trailingAnchor.constraint(equalTo: guideLabel.trailingAnchor),
+            statusLabel.bottomAnchor.constraint(lessThanOrEqualTo: lightButton.topAnchor, constant: -8),
+            lightButton.bottomAnchor.constraint(equalTo: safe.bottomAnchor, constant: -8),
+            lightButton.centerXAnchor.constraint(equalTo: safe.centerXAnchor)
         ])
     }
-
-    // MARK: - Button Actions Configuration
 
     private func configureButtonActions() {
         guard buttonActions != nil else { return }
@@ -301,16 +245,17 @@ class ScannerUIManager: ScannerUIManagerProtocol {
             return
         }
 
+        currentStatus = status
         switch status {
         case .ready:
-            statusLabel.text = "QRコードをカメラに向けてください"
+            statusLabel.text = historyWarning
             statusLabel.textColor = .white
         case .processing, .opening:
             statusLabel.text = "処理中..."
             statusLabel.textColor = .systemYellow
         case .evaluated:
-            statusLabel.text = "評価完了"
-            statusLabel.textColor = .systemGreen
+            statusLabel.text = "判定完了"
+            statusLabel.textColor = .white
         case .error:
             statusLabel.text = "エラーが発生しました"
             statusLabel.textColor = .systemRed
@@ -328,7 +273,7 @@ class ScannerUIManager: ScannerUIManagerProtocol {
         case .processing, .opening:
             scanOverlayView.layer.borderColor = UIColor.systemYellow.cgColor
         case .evaluated:
-            scanOverlayView.layer.borderColor = UIColor.systemGreen.cgColor
+            scanOverlayView.layer.borderColor = UIColor.white.cgColor
         case .error:
             scanOverlayView.layer.borderColor = UIColor.systemRed.cgColor
         }
@@ -339,7 +284,7 @@ class ScannerUIManager: ScannerUIManagerProtocol {
             return
         }
 
-        let isEnabled = (status == .ready || status == .evaluated)
+        let isEnabled = status == .ready
 
         historyButton.isEnabled = isEnabled
         settingsButton.isEnabled = isEnabled
@@ -355,6 +300,7 @@ class ScannerUIManager: ScannerUIManagerProtocol {
             return
         }
 
+        lightButton.accessibilityValue = isEnabled ? "オン" : "オフ"
         let imageName = isEnabled ? "flashlight.on.fill" : "flashlight.off.fill"
 
         if #available(iOS 15.0, *) {
@@ -380,6 +326,7 @@ class ScannerUIManager: ScannerUIManagerProtocol {
 
     private func addScanAnimation() {
         // スキャンエリアの点滅アニメーション
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
         let animation = CABasicAnimation(keyPath: "opacity")
         animation.fromValue = 1.0
         animation.toValue = 0.5

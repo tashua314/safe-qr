@@ -15,7 +15,7 @@ final class PrivacyDiagnosticsTests: XCTestCase {
         let record = try XCTUnwrap(repository.getAllRecords().first)
         XCTAssertEqual(record.url, privateURL)
         XCTAssertEqual(record.title, privateTitle)
-        XCTAssertEqual(record.visitCount, 1)
+        XCTAssertEqual(record.scanCount, 1)
     }
 
     func testErrorContainingPrivateURLAndTitleRetainsOnlyCodeInDiagnostics() {

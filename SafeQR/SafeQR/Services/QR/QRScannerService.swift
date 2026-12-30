@@ -30,6 +30,8 @@ class QRScannerService: NSObject {
     private var captureSession: AVCaptureSession?
     private var videoPreviewLayer: AVCaptureVideoPreviewLayer?
     private var isScanning = false
+    private let sessionQueue = DispatchQueue(label: "jp.techguide.SafeQR.camera")
+    private var previewObservation: NSKeyValueObservation?
 
     // MARK: - Published Properties for Protocol Conformance
 
@@ -77,22 +79,6 @@ class QRScannerService: NSObject {
                 mockView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
             ])
 
-            let label = UILabel()
-            label.text = "シミュレータではカメラは利用できません\n\n下のボタンでテストしてください"
-            label.textColor = .white
-            label.textAlignment = .center
-            label.numberOfLines = 0
-            label.font = UIFont.systemFont(ofSize: 16)
-            label.translatesAutoresizingMaskIntoConstraints = false
-            mockView.addSubview(label)
-
-            NSLayoutConstraint.activate([
-                label.centerXAnchor.constraint(equalTo: mockView.centerXAnchor),
-                label.topAnchor.constraint(equalTo: mockView.safeAreaLayoutGuide.topAnchor, constant: 100),
-                label.leadingAnchor.constraint(equalTo: mockView.leadingAnchor, constant: 20),
-                label.trailingAnchor.constraint(equalTo: mockView.trailingAnchor, constant: -20)
-            ])
-
             // テストボタンのスタックビューを作成
             let stackView = UIStackView()
             stackView.axis = .vertical
@@ -119,12 +105,12 @@ class QRScannerService: NSObject {
             mockView.addSubview(stackView)
 
             NSLayoutConstraint.activate([
-                stackView.topAnchor.constraint(equalTo: label.bottomAnchor, constant: 40),
+                stackView.centerYAnchor.constraint(equalTo: mockView.safeAreaLayoutGuide.centerYAnchor, constant: 20),
                 stackView.centerXAnchor.constraint(equalTo: mockView.centerXAnchor),
                 stackView.widthAnchor.constraint(equalToConstant: 200),
                 stackView.heightAnchor.constraint(equalToConstant: 156), // 3つのボタン × 44pt + spacing × 2
                 // Safe Area を考慮して、下からも十分な余白を確保
-                stackView.bottomAnchor.constraint(lessThanOrEqualTo: mockView.safeAreaLayoutGuide.bottomAnchor, constant: -50)
+                stackView.bottomAnchor.constraint(lessThanOrEqualTo: mockView.safeAreaLayoutGuide.bottomAnchor, constant: -30)
             ])
 
             // レイアウト後にボタンの情報を出力（最前面移動は削除）
@@ -213,6 +199,8 @@ class QRScannerService: NSObject {
     }
 
     private func configureCameraSession(in view: UIView) {
+        // ユーザーによる権限ダイアログ操作は起動の計測対象に含めない。
+        let start = ContinuousClock.now
         guard let videoCaptureDevice = AVCaptureDevice.default(for: .video) else {
             AppLog.error(.cameraUnavailable, code: 0)
             delegate?.qrScannerService(self, didFailWithError: .cameraNotAvailable)
@@ -249,6 +237,17 @@ class QRScannerService: NSObject {
 
             self.captureSession = captureSession
             videoPreviewLayer = previewLayer
+            previewObservation = previewLayer.observe(\.isPreviewing, options: [.new]) { [weak self] _, change in
+                guard change.newValue == true else { return }
+                let elapsed = start.duration(to: .now).components
+                let milliseconds = Double(elapsed.seconds) * 1000 + Double(elapsed.attoseconds) / 1e15
+                DispatchQueue.main.async {
+                    guard let self, self.previewObservation != nil else { return }
+                    self.previewObservation = nil
+                    AppLog.duration(.cameraPreviewStarted, milliseconds: milliseconds)
+                    UsageMetrics.shared.cameraPreviewMilliseconds = Int(milliseconds.rounded())
+                }
+            }
 
             // カメラ設定完了後、自動的にスキャンを開始
             DispatchQueue.main.async { [weak self] in
@@ -265,23 +264,17 @@ class QRScannerService: NSObject {
             return
         }
 
-        if !captureSession.isRunning {
-            // バックグラウンドスレッドでセッション開始（重い処理のため）
-            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-                captureSession.startRunning()
-                DispatchQueue.main.async {
-                    self?.isScanning = true
-                }
-            }
+        isScanning = true
+        sessionQueue.async {
+            if !captureSession.isRunning { captureSession.startRunning() }
         }
     }
 
     func stopScanning() {
-        guard let captureSession = captureSession else { return }
-
-        if captureSession.isRunning {
-            captureSession.stopRunning()
-            isScanning = false
+        isScanning = false
+        guard let captureSession else { return }
+        sessionQueue.async {
+            if captureSession.isRunning { captureSession.stopRunning() }
         }
     }
 

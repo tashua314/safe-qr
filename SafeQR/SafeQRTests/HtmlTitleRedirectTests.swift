@@ -4,6 +4,18 @@ import Network
 import XCTest
 
 final class HtmlTitleRedirectTests: XCTestCase {
+    func testLargeResponseIsBoundedAndCompletesOnlyOnce() throws {
+        var sizes: [Int] = []
+        let delegate = HtmlTitleSessionDelegate { data, _, _ in sizes.append(data.count) }
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.invalidateAndCancel() }
+        let task = try session.dataTask(with: XCTUnwrap(URL(string: "https://example.invalid")))
+        delegate.urlSession(session, dataTask: task, didReceive: Data(count: 40000))
+        delegate.urlSession(session, dataTask: task, didReceive: Data(count: 40000))
+        delegate.urlSession(session, task: task, didCompleteWithError: URLError(.cancelled))
+        XCTAssertEqual(sizes, [50000])
+    }
+
     func testHTTPRedirectDoesNotRequestUnapprovedDestination() throws {
         let listener = try NWListener(using: .tcp, on: .any)
         let ready = expectation(description: "管理下のHTTPサーバー起動")

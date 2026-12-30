@@ -5,6 +5,30 @@ import XCTest
 
 final class ScannerLayoutTests: XCTestCase {
     @MainActor
+    func testAccessibilitySizeKeepsGuideOutsideHeaderAndScanBox() async throws {
+        let manager = ScannerUIManager()
+        let controller = LayoutCountingScanner(uiManager: manager, qrScannerService: InertScanner())
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 375, height: 667))
+        window.rootViewController = controller
+        window.isHidden = false
+        defer { window.isHidden = true }
+        controller.traitOverrides.preferredContentSizeCategory = .accessibilityExtraExtraExtraLarge
+        controller.view.setNeedsLayout()
+        controller.view.layoutIfNeeded()
+        try await Task.sleep(nanoseconds: 100_000_000)
+        for button in [manager.historyButton, manager.settingsButton] {
+            XCTAssertGreaterThanOrEqual(button.bounds.height, 44)
+            XCTAssertGreaterThanOrEqual(button.bounds.width, 44)
+            XCTAssertLessThanOrEqual(button.frame.maxY, manager.guideLabel.frame.minY)
+            XCTAssertNotNil(button.accessibilityLabel)
+        }
+        XCTAssertFalse(manager.historyButton.frame.intersects(manager.settingsButton.frame))
+        XCTAssertLessThanOrEqual(manager.guideLabel.frame.maxY, manager.scanOverlayView.frame.minY)
+        XCTAssertGreaterThan(manager.scanOverlayView.bounds.width, 0)
+        XCTAssertLessThanOrEqual(manager.scanOverlayView.frame.maxY, manager.lightButton.frame.minY)
+    }
+
+    @MainActor
     func testIdleScannerLayoutSettlesWithoutReschedulingItself() async throws {
         let service = InertScanner()
         let controller = LayoutCountingScanner(qrScannerService: service)

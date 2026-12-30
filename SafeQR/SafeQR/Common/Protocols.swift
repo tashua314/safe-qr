@@ -54,8 +54,8 @@ protocol URLEvaluationServiceProtocol {
 // MARK: - History Repository Protocol
 
 protocol HistoryRepositoryProtocol {
-    /// 履歴記録の保存
-    func saveRecord(url: String, safetyLevel: SafetyLevel, title: String?) throws
+    func saveEvaluation(_ result: URLEvaluationResult, isScan: Bool) throws
+    func recordOpening(url: String) throws
 
     /// 全履歴の取得
     func getAllRecords() throws -> [ScanRecord]
@@ -208,21 +208,6 @@ protocol RepositoryProtocol {
     func findAll() throws -> [Entity]
     func delete(by id: ID) throws
     func deleteAll() throws
-}
-
-// MARK: - Analytics Protocol
-
-protocol AnalyticsProtocol {
-    func track(event: AnalyticsEvent, parameters: [String: Any]?)
-    func setUserProperty(_ property: String, value: Any)
-}
-
-enum AnalyticsEvent: String {
-    case qrScanned = "qr_scanned"
-    case urlOpened = "url_opened"
-    case safetyWarningShown = "safety_warning_shown"
-    case settingsChanged = "settings_changed"
-    case historyViewed = "history_viewed"
 }
 
 // MARK: - Error Handling Protocols

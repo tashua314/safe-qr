@@ -17,6 +17,27 @@ final class UrlRiskEvaluatorTests: XCTestCase {
         super.tearDown()
     }
 
+    func testBenignHostAndPathCorpusHasNoFalseWarnings() {
+        let sites = [
+            "online", "outline", "headline", "airline", "baseline", "metadata", "metals", "pineapple", "revisable", "accounting"
+        ].map { "https://\($0).example.invalid" } + [
+            "https://example.invalid/articles/xn--", "https://example.invalid/?q=xn--",
+            "https://accounts.google.com", "https://line.me/", "https://apple.com./"
+        ]
+        for site in sites {
+            XCTAssertEqual(evaluator.evaluate(url: site), .safe, site)
+        }
+    }
+
+    func testWarningCorpusRetainsBrandAndInternationalHostSignals() {
+        for label in ["line", "line-login", "lineverify", "login-line", "paypal-login", "paypalsecure", "apple-support", "google"] {
+            let result = evaluator.evaluateWithDetails(url: "https://\(label).example.invalid")
+            XCTAssertTrue(result.detectedIssues.contains { $0.category == .brandSpoofing }, label)
+        }
+        let result = evaluator.evaluateWithDetails(url: "https://XN--e1afmkfd.example.invalid/")
+        XCTAssertTrue(result.detectedIssues.contains { $0.category == .punycodeDetected })
+    }
+
     func testSafeURLs() {
         for url in [
             "https://www.google.com", "https://apple.com", "https://github.com/user/repo",

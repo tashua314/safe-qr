@@ -1,353 +1,147 @@
 import CoreData
-import Foundation
 
-/**
- * 履歴管理リポジトリ
- * - 最大50件の履歴を管理
- * - 51件目が追加される場合は最も古いものを削除
- * - 同一URLの場合はvisitCountをインクリメント
- * - Core DataのScanRecordEntityとドメインのScanRecordの変換を担当
- */
-class HistoryRepository: HistoryRepositoryProtocol {
-    // MARK: - 定数
-
-    /// 履歴の最大保存件数
+final class HistoryRepository: HistoryRepositoryProtocol {
     private static let maxHistoryCount = 50
-
-    // MARK: - プロパティ
-
-    /// Core Dataスタック
     private let coreDataStack: CoreDataStack
 
-    // MARK: - イニシャライザ
-
-    /**
-     * イニシャライザ
-     * @param coreDataStack: Core Dataスタック（デフォルトは共有インスタンス）
-     */
-    init(coreDataStack: CoreDataStack = CoreDataStack.shared) {
+    init(coreDataStack: CoreDataStack = .shared) {
         self.coreDataStack = coreDataStack
     }
 
-    // MARK: - 公開メソッド
-
-    /**
-     * 新しいスキャン記録を保存
-     * 既存の同一URLがある場合はvisitCountをインクリメントし、scannedAtを更新
-     * @param scanRecord: 保存するスキャン記録
-     */
-    func upsertScanRecord(_ scanRecord: ScanRecord) {
-        let context = coreDataStack.viewContext
-
-        // 既存の同一URL記録を検索
-        if let existingEntity = findExistingScanRecord(url: scanRecord.url, in: context) {
-            // 既存レコードの更新
-            updateExistingScanRecord(existingEntity, with: scanRecord)
-        } else {
-            // 新規レコードの追加
-            createNewScanRecord(scanRecord, in: context)
-        }
-
-        // 最大件数チェック後、変更を保存
-        enforceMaxHistoryLimit(in: context)
-        coreDataStack.saveContext()
-    }
-
-    /**
-     * 全ての履歴を取得（最新順）
-     * @return: ScanRecordの配列（最新のスキャン日時順）
-     */
-    func getAllRecords() throws -> [ScanRecord] {
-        let context = coreDataStack.viewContext
-        let request: NSFetchRequest<ScanRecordEntity> = ScanRecordEntity.fetchRequest()
-
-        // 最新のスキャン日時順でソート
-        request.sortDescriptors = [NSSortDescriptor(key: "scannedAt", ascending: false)]
-
+    /// 検索や上限処理の途中で失敗した場合も、次の操作に未保存の編集を残さない。
+    private func write(_ changes: (NSManagedObjectContext) throws -> Void) throws {
+        let context = try coreDataStack.availableContext()
         do {
-            let entities = try context.fetch(request)
-            return entities.compactMap { convertToScanRecord($0) }
+            try changes(context)
+            try coreDataStack.saveContext()
         } catch {
-            AppLog.error(.historyReadFailed, code: (error as NSError).code)
-            return []
-        }
-    }
-
-    /**
-     * 特定のIDの履歴を取得
-     * @param id: 取得するレコードのID
-     * @return: 該当するScanRecord（見つからない場合はnil）
-     */
-    func fetchScanRecord(by id: UUID) -> ScanRecord? {
-        let context = coreDataStack.viewContext
-        let request: NSFetchRequest<ScanRecordEntity> = ScanRecordEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "id == %@", id as CVarArg)
-        request.fetchLimit = 1
-
-        do {
-            let entities = try context.fetch(request)
-            return entities.first.flatMap { convertToScanRecord($0) }
-        } catch {
-            AppLog.error(.historyReadFailed, code: (error as NSError).code)
-            return nil
-        }
-    }
-
-    /**
-     * 特定の履歴を削除
-     * @param id: 削除するレコードのID
-     */
-    func deleteScanRecord(by id: UUID) {
-        let context = coreDataStack.viewContext
-
-        if let entity = findScanRecordEntity(by: id, in: context) {
-            context.delete(entity)
-            coreDataStack.saveContext()
-        }
-    }
-
-    /**
-     * 全ての履歴を削除
-     */
-    func deleteAllScanRecords() {
-        let context = coreDataStack.viewContext
-        let request: NSFetchRequest<ScanRecordEntity> = ScanRecordEntity.fetchRequest()
-
-        do {
-            let entities = try context.fetch(request)
-            for entity in entities {
-                context.delete(entity)
-            }
-            coreDataStack.saveContext()
-        } catch {
-            AppLog.error(.historyDeleteFailed, code: (error as NSError).code)
-        }
-    }
-
-    /**
-     * 履歴件数を取得
-     * @return: 現在の履歴件数
-     */
-    func getHistoryCount() -> Int {
-        let context = coreDataStack.viewContext
-        let request: NSFetchRequest<ScanRecordEntity> = ScanRecordEntity.fetchRequest()
-
-        do {
-            return try context.count(for: request)
-        } catch {
-            AppLog.error(.historyCountFailed, code: (error as NSError).code)
-            return 0
-        }
-    }
-
-    // MARK: - プライベートメソッド
-
-    /**
-     * 既存の同一URL記録を検索
-     * @param url: 検索するURL
-     * @param context: Core Dataコンテキスト
-     * @return: 見つかったScanRecordEntity（見つからない場合はnil）
-     */
-    private func findExistingScanRecord(url: String, in context: NSManagedObjectContext) -> ScanRecordEntity? {
-        let request: NSFetchRequest<ScanRecordEntity> = ScanRecordEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "url == %@", url)
-        request.fetchLimit = 1
-
-        do {
-            return try context.fetch(request).first
-        } catch {
-            AppLog.error(.historyLookupFailed, code: (error as NSError).code)
-            return nil
-        }
-    }
-
-    /**
-     * 既存のスキャン記録を更新
-     * visitCountをインクリメントし、scannedAt（最終訪問日時）を更新
-     * @param entity: 更新するScanRecordEntity
-     * @param scanRecord: 新しいスキャン情報
-     */
-    private func updateExistingScanRecord(_ entity: ScanRecordEntity, with scanRecord: ScanRecord) {
-        entity.visitCount += 1 // 訪問回数をインクリメント
-        entity.scannedAt = scanRecord.scannedAt // 最終訪問日時を更新
-        entity.safety = scanRecord.safety.rawValue
-
-        // タイトルが新しく取得された場合は更新
-        if let newTitle = scanRecord.title {
-            entity.title = newTitle
-        }
-
-        // ファビコンが新しく取得された場合は更新
-        if let newFavicon = scanRecord.favicon {
-            entity.favicon = newFavicon
-        }
-    }
-
-    /**
-     * 新しいスキャン記録を作成
-     * @param scanRecord: 作成するスキャン記録
-     * @param context: Core Dataコンテキスト
-     */
-    private func createNewScanRecord(_ scanRecord: ScanRecord, in context: NSManagedObjectContext) {
-        let entity = ScanRecordEntity(context: context)
-
-        // ドメインモデルからCore Dataエンティティに変換
-        entity.id = scanRecord.id
-        entity.url = scanRecord.url
-        entity.title = scanRecord.title
-        entity.domainHash = scanRecord.domainHash
-        entity.safety = scanRecord.safety.rawValue
-        entity.scannedAt = scanRecord.scannedAt
-        entity.visitCount = scanRecord.visitCount
-        entity.favicon = scanRecord.favicon
-    }
-
-    /**
-     * 最大件数制限を適用
-     * 50件を超える場合、最も古いレコードを削除
-     * @param context: Core Dataコンテキスト
-     */
-    private func enforceMaxHistoryLimit(in context: NSManagedObjectContext) {
-        let request: NSFetchRequest<ScanRecordEntity> = ScanRecordEntity.fetchRequest()
-
-        do {
-            let count = try context.count(for: request)
-
-            // 50件以下の場合は何もしない
-            if count <= Self.maxHistoryCount {
-                return
-            }
-
-            // 最も古いレコードから削除する件数を計算
-            let deleteCount = count - Self.maxHistoryCount
-
-            // 古い順でソート
-            request.sortDescriptors = [NSSortDescriptor(key: "scannedAt", ascending: true)]
-            request.fetchLimit = deleteCount
-
-            let oldestRecords = try context.fetch(request)
-
-            // 古いレコードを削除
-            for record in oldestRecords {
-                context.delete(record)
-            }
-
-        } catch {
-            AppLog.error(.historyLimitFailed, code: (error as NSError).code)
-        }
-    }
-
-    /**
-     * ScanRecordEntityをScanRecordに変換
-     * @param entity: 変換するScanRecordEntity
-     * @return: 変換されたScanRecord（変換失敗時はnil）
-     */
-    private func convertToScanRecord(_ entity: ScanRecordEntity) -> ScanRecord? {
-        // 必須プロパティのチェック
-        guard let id = entity.id,
-              let url = entity.url,
-              let scannedAt = entity.scannedAt,
-              let domainHash = entity.domainHash,
-              let safetyLevel = SafetyLevel(rawValue: entity.safety) else {
-            AppLog.error(.historyRecordInvalid, code: 0)
-            return nil
-        }
-
-        return ScanRecord(
-            id: id,
-            url: url,
-            title: entity.title,
-            domainHash: domainHash,
-            safety: safetyLevel,
-            scannedAt: scannedAt,
-            visitCount: entity.visitCount,
-            favicon: entity.favicon
-        )
-    }
-
-    /**
-     * IDでScanRecordEntityを検索
-     * @param id: 検索するID
-     * @param context: Core Dataコンテキスト
-     * @return: 見つかったScanRecordEntity（見つからない場合はnil）
-     */
-    private func findScanRecordEntity(by id: UUID, in context: NSManagedObjectContext) -> ScanRecordEntity? {
-        let request: NSFetchRequest<ScanRecordEntity> = ScanRecordEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "id == %@", id as CVarArg)
-        request.fetchLimit = 1
-
-        do {
-            return try context.fetch(request).first
-        } catch {
-            AppLog.error(.historyLookupFailed, code: (error as NSError).code)
-            return nil
-        }
-    }
-
-    /**
-     * 指定URLのタイトルを更新
-     * @param url: 更新対象のURL
-     * @param title: 新しいタイトル
-     */
-    func updateTitle(url: String, title: String) throws {
-        let context = coreDataStack.viewContext
-
-        // URLに一致するレコードを検索
-        let request: NSFetchRequest<ScanRecordEntity> = ScanRecordEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "url == %@", url)
-        request.fetchLimit = 1
-
-        do {
-            if let entity = try context.fetch(request).first {
-                entity.title = title
-                coreDataStack.saveContext()
-            } else {
-                AppLog.error(.titleRecordMissing, code: 0)
-            }
-        } catch {
-            AppLog.error(.titleUpdateFailed, code: (error as NSError).code)
+            context.rollback()
             throw error
         }
     }
 
-    // MARK: - Protocol Compliance Methods
+    func saveEvaluation(_ result: URLEvaluationResult, isScan: Bool) throws {
+        if isScan {
+            var record = ScanRecord(
+                url: result.url, safety: result.safetyLevel, domainHash: ScanRecord.generateDomainHash(from: result.url)
+            )
+            record.verification = result.evaluationMethod.verification
+            try upsertScanRecord(record)
+        } else {
+            // 履歴からの再評価は、拒否しても最新の警告を残す。削除済みの行を復活させない。
+            try write { context in
+                guard let entity = try existing(result.url, in: context) else { throw HistoryError.missingRecord }
+                entity.safety = result.safetyLevel.rawValue
+                entity.verification = result.evaluationMethod.verification.rawValue
+            }
+        }
+    }
 
-    /**
-     * 履歴記録の保存（プロトコル準拠）
-     */
+    func recordOpening(url: String) throws {
+        try write { context in
+            guard let entity = try existing(url, in: context) else { throw HistoryError.missingRecord }
+            if entity.openCount < Int32.max { entity.openCount += 1 }
+        }
+    }
+
+    func upsertScanRecord(_ record: ScanRecord) throws {
+        try write { context in
+            let entity: ScanRecordEntity
+            if let match = try existing(record.url, in: context) {
+                entity = match
+            } else {
+                guard let inserted = NSEntityDescription.insertNewObject(
+                    forEntityName: "ScanRecordEntity", into: context
+                ) as? ScanRecordEntity else { throw HistoryError.invalidRecord }
+                entity = inserted
+                entity.id = record.id
+                entity.url = record.url
+                entity.domainHash = record.domainHash
+                entity.visitCount = 0
+            }
+            entity.scannedAt = record.scannedAt
+            entity.safety = record.safety.rawValue
+            entity.verification = record.verification.rawValue
+            if entity.scanCount < Int32.max { entity.scanCount += 1 }
+            if let title = record.title { entity.title = title }
+            if let favicon = record.favicon { entity.favicon = favicon }
+            for old in try sortedRecords(context).dropFirst(Self.maxHistoryCount) {
+                context.delete(old)
+            }
+        }
+    }
+
     func saveRecord(url: String, safetyLevel: SafetyLevel, title: String?) throws {
-        let domainHash = ScanRecord.generateDomainHash(from: url)
-        let scanRecord = ScanRecord(
-            id: UUID(),
-            url: url,
-            title: title,
-            domainHash: domainHash,
-            safety: safetyLevel,
-            scannedAt: Date(),
-            visitCount: 1,
-            favicon: nil
-        )
-        upsertScanRecord(scanRecord)
+        var record = ScanRecord(url: url, safety: safetyLevel, domainHash: ScanRecord.generateDomainHash(from: url))
+        record.title = title
+        try upsertScanRecord(record)
     }
 
-    /**
-     * 履歴の削除（プロトコル準拠）
-     */
-    func deleteRecord(with id: UUID) throws {
-        deleteScanRecord(by: id)
+    func updateTitle(url: String, title: String) throws {
+        try write { context in
+            try existing(url, in: context)?.title = title
+        }
     }
 
-    /**
-     * 全履歴の削除（プロトコル準拠）
-     */
-    func deleteAllRecords() throws {
-        deleteAllScanRecords()
+    func getAllRecords() throws -> [ScanRecord] {
+        try sortedRecords(coreDataStack.availableContext()).map(convert)
     }
 
-    /**
-     * 履歴件数の取得（プロトコル準拠）
-     */
+    func fetchScanRecord(by id: UUID) throws -> ScanRecord? {
+        try find(id, in: coreDataStack.availableContext()).map(convert)
+    }
+
     func getRecordCount() throws -> Int {
-        return getHistoryCount()
+        try coreDataStack.availableContext().count(for: ScanRecordEntity.fetchRequest())
+    }
+
+    func deleteRecord(with id: UUID) throws {
+        try write { context in
+            guard let entity = try find(id, in: context) else { throw HistoryError.missingRecord }
+            context.delete(entity)
+        }
+    }
+
+    func deleteAllRecords() throws {
+        try write { context in
+            for record in try sortedRecords(context) {
+                context.delete(record)
+            }
+        }
+    }
+
+    private func sortedRecords(_ context: NSManagedObjectContext) throws -> [ScanRecordEntity] {
+        let request = ScanRecordEntity.fetchRequest()
+        request.sortDescriptors = [NSSortDescriptor(key: "scannedAt", ascending: false)]
+        return try context.fetch(request)
+    }
+
+    private func existing(_ url: String, in context: NSManagedObjectContext) throws -> ScanRecordEntity? {
+        let request = ScanRecordEntity.fetchRequest()
+        request.predicate = NSPredicate(format: "url == %@", url)
+        request.fetchLimit = 1
+        return try context.fetch(request).first
+    }
+
+    private func find(_ id: UUID, in context: NSManagedObjectContext) throws -> ScanRecordEntity? {
+        let request = ScanRecordEntity.fetchRequest()
+        request.predicate = NSPredicate(format: "id == %@", id as CVarArg)
+        request.fetchLimit = 1
+        return try context.fetch(request).first
+    }
+
+    private func convert(_ entity: ScanRecordEntity) throws -> ScanRecord {
+        guard let id = entity.id, let url = entity.url, let scannedAt = entity.scannedAt,
+              let level = SafetyLevel(rawValue: entity.safety) else {
+            throw HistoryError.invalidRecord
+        }
+        var record = ScanRecord(url: url, safety: level, domainHash: entity.domainHash ?? "", id: id, scannedAt: scannedAt)
+        record.title = entity.title
+        record.favicon = entity.favicon
+        record.legacyCount = entity.visitCount
+        record.scanCount = entity.scanCount
+        record.openCount = entity.openCount
+        record.verification = entity.verification.flatMap(ScanRecord.Verification.init) ?? .unknown
+        return record
     }
 }

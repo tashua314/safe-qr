@@ -16,6 +16,7 @@ final class GoogleSafetyAdvisoryView: UITextView {
     private func configureText(threats: [SafeBrowsingAPIClient.ThreatType], introduction: Bool) {
         attributedText = nil
         guard introduction || !threats.isEmpty else { return }
+        adjustsFontForContentSizeCategory = true
         isEditable = false
         isScrollEnabled = false
         backgroundColor = .clear
@@ -25,6 +26,11 @@ final class GoogleSafetyAdvisoryView: UITextView {
             string: "Advisory provided by Google",
             attributes: [.link: "https://developers.google.com/safe-browsing/v4/advisory"]
         )
+        if introduction {
+            let explanation = "危険なサイトを見つけやすくするには、外部チェックをオンにします。\n"
+                + "Google Safe Browsing にURLから作ったハッシュの先頭4バイトを送ります。URL全文は送りません。通信時はIPアドレスが相手に伝わります。\n"
+            text.insert(NSAttributedString(string: explanation), at: 0)
+        }
         text.append(NSAttributedString(string: "\n" + Self.reliabilityNotice))
         var included = Set<String>()
         for threat in SafeBrowsingAPIClient.ThreatType.allCases where threats.contains(threat) {

@@ -36,7 +36,8 @@ class SwitchTableViewCell: UITableViewCell {
     }
 
     private func setupTitleLabel() {
-        titleLabel.font = UIFont.systemFont(ofSize: 16)
+        titleLabel.font = .preferredFont(forTextStyle: .body)
+        titleLabel.numberOfLines = 0
         titleLabel.textColor = .label
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         titleLabel.adjustsFontForContentSizeCategory = true
@@ -44,7 +45,7 @@ class SwitchTableViewCell: UITableViewCell {
     }
 
     private func setupSubtitleLabel() {
-        subtitleLabel.font = UIFont.systemFont(ofSize: 14)
+        subtitleLabel.font = .preferredFont(forTextStyle: .footnote)
         subtitleLabel.textColor = .secondaryLabel
         subtitleLabel.numberOfLines = 0
         subtitleLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -59,19 +60,35 @@ class SwitchTableViewCell: UITableViewCell {
     }
 
     private func setupConstraints() {
+        let normal = [
+            titleLabel.trailingAnchor.constraint(equalTo: switchControl.leadingAnchor, constant: -16),
+            switchControl.centerYAnchor.constraint(equalTo: titleLabel.centerYAnchor),
+            subtitleLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 4)
+        ]
+        let expanded = [
+            titleLabel.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
+            switchControl.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 8),
+            subtitleLabel.topAnchor.constraint(equalTo: switchControl.bottomAnchor, constant: 8)
+        ]
+        switchControl.setContentCompressionResistancePriority(.required, for: .horizontal)
+        switchControl.setContentHuggingPriority(.required, for: .horizontal)
+        titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         NSLayoutConstraint.activate([
             titleLabel.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
             titleLabel.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 12),
-            titleLabel.trailingAnchor.constraint(equalTo: switchControl.leadingAnchor, constant: -16),
-
-            subtitleLabel.leadingAnchor.constraint(equalTo: titleLabel.leadingAnchor),
-            subtitleLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 4),
-            subtitleLabel.trailingAnchor.constraint(equalTo: titleLabel.trailingAnchor),
-            subtitleLabel.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -12),
-
+            titleLabel.heightAnchor.constraint(greaterThanOrEqualToConstant: 34),
             switchControl.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
-            switchControl.centerYAnchor.constraint(equalTo: contentView.centerYAnchor)
+            subtitleLabel.leadingAnchor.constraint(equalTo: titleLabel.leadingAnchor),
+            subtitleLabel.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
+            subtitleLabel.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -12)
         ])
+        let large = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+        NSLayoutConstraint.activate(large ? expanded : normal)
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (cell: SwitchTableViewCell, _: UITraitCollection) in
+            let large = cell.traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+            NSLayoutConstraint.deactivate(large ? normal : expanded)
+            NSLayoutConstraint.activate(large ? expanded : normal)
+        }
     }
 
     // MARK: - Configuration
@@ -87,6 +104,8 @@ class SwitchTableViewCell: UITableViewCell {
         titleLabel.text = title
         subtitleLabel.text = subtitle
         subtitleLabel.isHidden = subtitle == nil
+        switchControl.accessibilityLabel = title
+        switchControl.accessibilityHint = subtitle
         switchControl.isOn = isOn
         self.onSwitchChanged = onSwitchChanged
     }

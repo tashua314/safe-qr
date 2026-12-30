@@ -112,6 +112,11 @@ class ScannerViewController: UIViewController {
      * ViewModelとのバインディング設定
      */
     private func setupBindings() {
+        viewModel.$historyWarning
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] message in
+                (self?.uiManager as? ScannerUIManager)?.historyWarning = message
+            }.store(in: &cancellables)
         // スキャン状態の監視
         viewModel.$scanStatus
             .receive(on: DispatchQueue.main)
@@ -268,12 +273,8 @@ class ScannerViewController: UIViewController {
             googleThreats: result.googleThreats
         )
 
-        confirmVC.onUserDecision = { [weak self] shouldOpen in
-            if shouldOpen {
-                self?.viewModel.approve(result)
-            } else {
-                self?.viewModel.cancel(result)
-            }
+        confirmVC.onUserDecision = { [weak self] decision in
+            self?.viewModel.decide(decision, for: result)
         }
 
         present(confirmVC, animated: true)

@@ -5,12 +5,29 @@ import XCTest
 
 final class ScanConsentTests: XCTestCase {
     private let url = "https://example.invalid/private?token=consent-test"
+    private let suite = UUID().uuidString
+    private lazy var defaults = UserDefaults(suiteName: suite) ?? .standard
+    private lazy var settings = SettingsStore(userDefaults: defaults)
+    private lazy var metrics = UsageMetrics(defaults: defaults)
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suite)
+        super.tearDown()
+    }
+
     private let evaluator = ConsentEvaluator()
     private let history = ConsentHistory()
     private let titles = ConsentTitleFetcher()
 
     private func model() -> ScannerViewModel {
-        ScannerViewModel(qrProcessor: ConsentQRProcessor(), urlEvaluator: evaluator, historyRepository: history, titleFetcher: titles)
+        ScannerViewModel(
+            qrProcessor: ConsentQRProcessor(),
+            urlEvaluator: evaluator,
+            historyRepository: history,
+            titleFetcher: titles,
+            settings: settings,
+            metrics: metrics
+        )
     }
 
     private func flushMain() {
@@ -35,7 +52,7 @@ final class ScanConsentTests: XCTestCase {
         XCTAssertTrue(titles.requests.isEmpty)
         XCTAssertNil(model.urlToOpen)
         model.approve(result)
-        XCTAssertEqual(titles.requests, [url])
+        XCTAssertTrue(titles.requests.isEmpty)
         XCTAssertEqual(model.urlToOpen, url)
     }
 
@@ -113,7 +130,8 @@ final class ScanConsentTests: XCTestCase {
         model.approve(result)
         model.approve(result)
         model.cancel(result)
-        XCTAssertEqual(titles.requests.count, 1)
+        XCTAssertTrue(titles.requests.isEmpty)
+        XCTAssertEqual(history.openings, [url])
         XCTAssertEqual(history.saved.count, 1)
         XCTAssertEqual(model.scanStatus, .opening)
         XCTAssertEqual(model.urlToOpen, url)
@@ -121,13 +139,17 @@ final class ScanConsentTests: XCTestCase {
 
     func testLateTitleCannotOverwriteNewerApprovedTitle() throws {
         let model = model()
+        settings.fetchHomepageTitles = true
+        let homepage = "https://example.invalid/"
         for index in 0 ... 1 {
-            model.processDetectedQRCode(url)
-            evaluator.respond(index: index, level: .caution)
+            model.processDetectedQRCode(homepage)
+            evaluator.respond(index: index, level: .safe)
             flushMain()
             try model.approve(XCTUnwrap(model.evaluationResult))
             model.resetScan()
         }
+        XCTAssertEqual(titles.requests, [homepage, homepage])
+        guard titles.completions.count == 2 else { return XCTFail("開封許可後の取得が必要") }
         titles.completions[1](.success("新しいタイトル"))
         titles.completions[0](.success("古いタイトル"))
         flushMain()
@@ -142,13 +164,17 @@ final class ScanConsentTests: XCTestCase {
         flushMain()
         try model.cancel(XCTUnwrap(model.evaluationResult))
         XCTAssertTrue(history.saved.isEmpty)
+        XCTAssertEqual(history.rechecks, [.danger])
+        XCTAssertTrue(history.openings.isEmpty)
         XCTAssertTrue(titles.requests.isEmpty)
         model.processHistoryURL(url)
         evaluator.respond(index: 1, level: .danger)
         flushMain()
         try model.approve(XCTUnwrap(model.evaluationResult))
-        XCTAssertEqual(history.saved.map(\.level), [.danger])
-        XCTAssertEqual(titles.requests, [url])
+        XCTAssertTrue(history.saved.isEmpty)
+        XCTAssertEqual(history.rechecks, [.danger, .danger])
+        XCTAssertEqual(history.openings, [url])
+        XCTAssertTrue(titles.requests.isEmpty)
     }
 
     func testCompletedLocalSafeCanOpenWithoutWarningButNeverPrefetches() throws {
@@ -160,7 +186,8 @@ final class ScanConsentTests: XCTestCase {
         XCTAssertFalse(result.requiresConfirmation)
         XCTAssertTrue(titles.requests.isEmpty)
         model.approve(result)
-        XCTAssertEqual(titles.requests.count, 1)
+        XCTAssertTrue(titles.requests.isEmpty)
+        XCTAssertEqual(history.openings, [url])
     }
 
     func testInvalidInputNeverReachesEvaluationOrNetwork() {
@@ -188,6 +215,114 @@ final class ScanConsentTests: XCTestCase {
         ))
         flushMain()
         XCTAssertTrue(try XCTUnwrap(model.evaluationResult).googleThreats.isEmpty)
+    }
+
+    func testAlwaysConfirmIncludesHistoryAndDoesNotCountNeutralChoicesAsWarnings() throws {
+        let model = model()
+        XCTAssertFalse(settings.confirmEveryLink)
+        XCTAssertFalse(settings.fetchHomepageTitles)
+        XCTAssertFalse(settings.isExternalReputationEnabled)
+        settings.confirmEveryLink = true
+        model.processDetectedQRCode(url)
+        evaluator.respond(level: .safe, method: .localOnly)
+        flushMain()
+        let first = try XCTUnwrap(model.evaluationResult)
+        XCTAssertTrue(first.requiresConfirmation)
+        model.cancel(first)
+        model.processHistoryURL(url)
+        evaluator.respond(index: 1, level: .safe, method: .hybridCached)
+        flushMain()
+        let second = try XCTUnwrap(model.evaluationResult)
+        XCTAssertTrue(second.requiresConfirmation)
+        model.approve(second)
+        XCTAssertEqual(metrics.value(.started), 1)
+        XCTAssertEqual(metrics.value(.completed), 1)
+        XCTAssertEqual(metrics.value(.declined), 0)
+        XCTAssertEqual(metrics.value(.accepted), 0)
+        XCTAssertEqual(metrics.value(.cached), 1)
+        XCTAssertEqual(metrics.value(.verified), 0)
+        XCTAssertEqual(history.openings, [url])
+    }
+
+    func testMetricsExcludeDuplicatesAndResetOnlyTotals() throws {
+        let model = model()
+        settings.confirmEveryLink = true
+        model.processDetectedQRCode(url)
+        model.processDetectedQRCode(url)
+        evaluator.respond(level: .safe, method: .localFallback)
+        evaluator.respond(level: .safe)
+        flushMain()
+        let result = try XCTUnwrap(model.evaluationResult)
+        model.cancel(result)
+        model.cancel(result)
+        model.processHistoryURL(url)
+        evaluator.respond(index: 1, level: .danger)
+        flushMain()
+        try model.approve(XCTUnwrap(model.evaluationResult))
+        XCTAssertEqual(metrics.value(.started), 1)
+        XCTAssertEqual(metrics.value(.unverified), 1)
+        XCTAssertEqual(metrics.value(.verified), 1)
+        XCTAssertEqual(metrics.value(.accepted), 1)
+        XCTAssertEqual(metrics.value(.declined), 1)
+        metrics.reset()
+        XCTAssertEqual(UsageMetrics.rate(0, of: 0), "対象なし")
+        XCTAssertTrue(UsageMetrics.Count.allCases.allSatisfy { metrics.value($0) == 0 })
+        XCTAssertTrue(settings.confirmEveryLink)
+        XCTAssertEqual(history.saved.count, 1)
+    }
+
+    func testDismissAndCachedUnknownDoNotCountAsExplicitRefusalOrNetworkFailure() throws {
+        let model = model()
+        model.processDetectedQRCode(url)
+        evaluator.respond(level: .safe, method: .localFallback, apiResult: .init(
+            verificationStatus: .unrecognizedThreats, detectedThreats: [], responseTime: 1, cacheHit: true
+        ))
+        flushMain()
+        let result = try XCTUnwrap(model.evaluationResult)
+        XCTAssertTrue(result.requiresConfirmation)
+        model.decide(.dismiss, for: result)
+        model.decide(.open, for: result)
+        XCTAssertEqual(metrics.value(.cached), 1)
+        XCTAssertEqual(metrics.value(.unverified), 0)
+        XCTAssertEqual(metrics.value(.declined), 0)
+        XCTAssertEqual(metrics.value(.accepted), 0)
+        XCTAssertNil(model.urlToOpen)
+        XCTAssertEqual(model.scanStatus, .ready)
+    }
+
+    func testStorageFailureDoesNotBypassConfirmationOrBlockScanning() throws {
+        history.fail = true
+        let model = model()
+        model.processDetectedQRCode(url)
+        evaluator.respond(level: .danger)
+        flushMain()
+        XCTAssertNotNil(model.historyWarning)
+        XCTAssertNil(model.urlToOpen)
+        try model.cancel(XCTUnwrap(model.evaluationResult))
+        history.fail = false
+        model.processDetectedQRCode(url)
+        evaluator.respond(index: 1, level: .safe)
+        flushMain()
+        XCTAssertNil(model.historyWarning)
+        try model.approve(XCTUnwrap(model.evaluationResult))
+        XCTAssertEqual(model.urlToOpen, url)
+    }
+
+    func testOptInExcludesOneTimeLinksAndWarnings() throws {
+        let model = model()
+        settings.fetchHomepageTitles = true
+        let home = "https://example.invalid"
+        for value in [url, home + "/code", home + "?key=1", home + "#key", "https://token@example.invalid", "http://example.invalid"] {
+            XCTAssertFalse(ScannerViewModel.isHomepage(value))
+        }
+        for (index, risk) in [SafetyLevel.danger, .caution, .safe].enumerated() {
+            model.processDetectedQRCode(home)
+            evaluator.respond(index: index, level: risk, method: risk == .safe ? .localFallback : .localOnly)
+            flushMain()
+            try model.approve(XCTUnwrap(model.evaluationResult))
+            model.resetScan()
+        }
+        XCTAssertTrue(titles.requests.isEmpty)
     }
 
     func testTitleRedirectDelegateRejectsDestination() throws {
@@ -275,12 +410,20 @@ private final class ConsentHistory: HistoryRepositoryProtocol {
 
     var saved: [Saved] = []
     var updatedTitles: [String] = []
-    func saveRecord(url: String, safetyLevel: SafetyLevel, title: String?) throws {
-        saved.append(Saved(
-            url: url,
-            level: safetyLevel,
-            title: title
-        ))
+    var openings: [String] = []
+    var rechecks: [SafetyLevel] = []
+    var fail = false
+    func saveEvaluation(_ result: URLEvaluationResult, isScan: Bool) throws {
+        if fail { throw HistoryError.unavailable }
+        if isScan {
+            saved.append(Saved(url: result.url, level: result.safetyLevel, title: nil))
+        } else {
+            rechecks.append(result.safetyLevel)
+        }
+    }
+
+    func recordOpening(url: String) throws {
+        openings.append(url)
     }
 
     func updateTitle(url _: String, title: String) throws {
