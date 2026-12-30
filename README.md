@@ -2,13 +2,15 @@
 
 QRコードのURLを開く前に危険度を確認するiPhone/iPadアプリ。最低対応OSは **iOS/iPadOS 18.5**。安全性の保証ではなく、端末内のルールと任意のGoogle Safe Browsing照会で注意を促す。危険なサイトの見逃しや、害のないサイトへの誤警告が起こる可能性がある。
 
+[目的と計測](docs/product-metrics.md) · [改善設計と移行方針](docs/release-improvements.md) · [申請前の確認資料](docs/submission-review.md)
+
 ## 実装
 
 - UIKit、Swift5言語モード、SceneDelegate。画面はコードで構築し、起動画面だけStoryboardを使う。
 - AVFoundationでQRを読み取り、`ScannerViewModel`が完全評価・確認・開封の状態を管理する。Combineで各画面に通知する。
-- Core Dataの履歴は最大50件。同じURLの再スキャンは回数と日時・危険度を更新する。拒否したスキャンもタイトルなしで残す。
-- 注意・危険・外部チェック未確認では開封を選ぶまで対象サイトへ通信しない。履歴からの再訪も再評価する。
-- 開封を許可した後にだけタイトルを取得する。タイトル取得はHTTPリダイレクトを追わない。ページ表示はSFSafariViewController。
+- Core Dataの履歴は最大50件。判定完了時に保存し、読み取りと開封許可を分けて数える。確認経路を残し、外部未確認や移行前の結果を安全と表示しない。
+- 注意・危険・外部チェック未確認では開封を選ぶまで対象サイトへ通信しない。履歴からの再訪も再評価する。「すべてのリンクを開く前に確認する」は初期オフ。
+- サイト名取得は初期オフ。有効時のみ、警告がなく開封許可済みのHTTPSトップページに限定して取得する。転送は拒否し、受信バッファは50,000バイトまで。ページ表示はSFSafariViewController。
 - 外部チェックは既定OFF。ON時はURL候補のSHA-256先頭4バイト（base64）をv5 `hashes.search`へ送信し、完全ハッシュを端末内で比較する。URL全文はGoogleへ送らないが、IP等の通信情報は届き、prefixから候補が推測される可能性もある。
 - タイトル取得・ブラウザー表示は対象サイトへURLで通信する。ログは定義済みイベント・数値コード・処理時間だけ。独自の解析送信は実装していない。OSの診断は利用者のOS設定による。
 
@@ -45,7 +47,7 @@ Simulatorにはカメラの代わりに`.invalid`テストURL用ボタンを表�
 
 ## 公開前の状態
 
-[検証結果と残条件](docs/release-validation.md)、[タスク](docs/tasks.md)を参照。実機・署名配布・本番認証・申請情報が揃うまで公開可能とは扱わない。ストア説明、プライバシー、利用規約は下書きで、運営者・窓口・公開URLは未定。
+[検証結果と残条件](docs/release-validation.md)、[タスク](docs/tasks.md)を参照。実機・署名配布・本番認証・申請情報が揃うまで公開可能とは扱わない。提供はTechGuide合同会社。[サポート](https://techguide.jp/safeqr/)・[ポリシー](https://techguide.jp/safeqr/privacy/)・[問い合わせ](https://techguide.jp/contact/?category=other&subject=SafeQR)を設定資料に記載。申請内容は確認待ち。
 
 - [ビルドと権限](docs/build-and-permissions.md)
 - [安全判定](docs/safety-design.md) / [外部照会](docs/reputation-design.md)

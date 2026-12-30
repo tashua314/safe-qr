@@ -1,5 +1,24 @@
 # リリース前の検証記録
 
+## 2026-12-30 提出前の検証
+
+[今回の変更](release-improvements.md)と[提出前の確認事項](submission-review.md)を参照。対象コードとテストは `f063b7619fab71001557cae04c363f0455aae753`。以下はローカルで検証した結果。今回のリリース候補をApp Store Connectへアップロードしていない。
+
+| 対象 | 結果 |
+|---|---|
+| 検証環境 | Xcode 27.2（27B52）、iPhone 16 Pro iOS 26.5。検証時は外部APIキーを空にし、実際の外部API通信の再検証とは分離 |
+| make check | 最終実行231秒。ポータブル17件、ログ方針、JSON、SwiftLint・SwiftFormat、Debugテスト用ビルド、Releaseビルド、必須理由のアプリ同梱を確認 |
+| テスト件数 | XCTest単体126件、Swift Testing 1件、通常UI 10件が成功。通常時にスキップしたカメラ拒否1件は権限を外して別途成功。計138件成功、失敗0。検証後にカメラ許可を復元 |
+| 追加端末 | iPhone SE 第3世代 iOS 18.6は最大文字サイズで履歴・警告と縦横の詳細操作2件、iPad Pro 13インチ iPadOS 26.5は設定・毎回確認・集計・履歴・警告2件が成功。[確認画像](pr-captures/release-2026-12-30/README.md) |
+| 旧版との互換性 | v1の一時SQLiteから軽量移行し、ID・URL・題名・日時・旧件数を維持。新しい回数は0から開始。切断・保存エラーの試験、削除の取り消し、失敗時のスキャン継続を確認 |
+| 判定 | 追加した一般語・パス・公式サイト等の固定15例で誤警告0件、警告を維持する9例で対象の信号を確認。利用者の実際の誤警告率は未測定 |
+| 通信と同意 | 外部未確認の確認画面・履歴、再評価、警告時の拒否、毎回確認、重複通知の除外、タイトル追加取得の対象制限・50,000バイト上限・転送拒否と集計リセットを試験 |
+| 起動性能 | 最終実行のXCTApplicationLaunchMetricは5回平均0.915秒、最小0.896秒、最大0.936秒。直前の実行は平均1.071秒。いずれもSimulatorのアプリ起動時間。実機プレビューの1秒目標が達成できたかは未確認 |
+| 署名 | 本番設定のRelease archiveと開発用IPAを作成。Xcodeで配布用署名資材を取得・作成し、App Store Connect向けのローカルexportに成功。展開したIPAのcodesign、ID、バージョン、OS、本番キー一致、PrivacyInfoと両モデルを確認 |
+| 実機 | QA専用の別ID・キーなしの署名Releaseを用意。Macで接続端末を検出できず今回は未インストール。実機カメラの準備時間、修正後10分間のCPU・メモリ、VoiceOverは未確認。従来の端末での測定値を再利用しない |
+
+## 2026-10-16 までの検証記録
+
 更新日：2026-10-16。公開判定は保留。CI成功や文書更新だけでIssue #8を閉じない。
 最新のAPI検証ソースはPR #24の最終HEAD `6bd50d1666e848140bebc20b8e5bac4def6f156b`。独立レビューとCI成功後にmain `5e1a783071b1b875fb55960e48b30efc7579dd32`へマージし、tree一致を確認した。以下では過去のSimulator確認、今回の実機/API確認、未完了条件を区別する。最新の進行状況は[Issue #8](https://github.com/tashua314/safe-qr/issues/8)も参照する。
 
@@ -11,7 +30,7 @@
 
 2026-10-16、最新main `b3c7b9f5afbff22df93c85bcdf88a99f9ee37f16` からローカルの署名付きRelease archiveを生成した。codesignのdeep/strict検証、Bundle ID `jp.techguide.SafeQR`、version1.0/build1、minimum18.5、profileのBundle ID一致と有効期限、本番キーの設定一致（値は非公開）、UserDefaults / CA92.1のmanifest同梱を確認。使用したのは開発用署名で、App Store配布用のexport・アップロード・審査提出はしていない。実機インストール/起動・CPU再測定も行っていない。
 
-## 環境と確認できた範囲
+### 環境と確認できた範囲
 
 Xcode26.6 (17F113)、Swift6.3.3 / Swift5言語モード、macOS26.5.2。最低対応OSの設定は18.5。SwiftLint0.63.2 / SwiftFormat0.61.1を固定する。
 
@@ -41,7 +60,7 @@ Xcode26.6 (17F113)、Swift6.3.3 / Swift5言語モード、macOS26.5.2。最低�
 
 10分記録の開始値は起動・測定準備後で、cold launch全体ではない。利用者は映像停止や気になる発熱について「特に気にならなかった」と回答したが、温度・UI遅延の計測値ではない。USB給電下なので電池消費は判定していない。先行の10分試行は切断でrun 00:04:04 / Process HistoryはNo Dataだったため失敗扱いとし、今回の成功記録と混同しない。Leaksは有効な結果がなく、0件とは判定しない。集計値と端末モデル/OSは利用者の公開許可後にIssueへ記録した。生trace・端末ID・APIキーは公開しない。
 
-## 今回直した問題
+### 今回直した問題
 
 - 警告の詳細ボタンがアクセシビリティ要素から抜けていた。詳細とGoogle説明を読み取れるようにし、縦/横の短い画面でも開封・拒否へスクロールできるようにした。
 - メモリ取得失敗を0MBに置き換えていた。測定失敗は失敗として扱い、共有DI参照の反復と新規インスタンスの解放を区別した。
@@ -49,7 +68,7 @@ Xcode26.6 (17F113)、Swift6.3.3 / Swift5言語モード、macOS26.5.2。最低�
 - Google由来の脅威警告だけに出典と脅威説明を表示する。利用開始前の設定と各Google警告に精度・信頼性の限界と誤判定・見逃しを案内する。陽性prefixは30分以内に再照会し、短いserver TTLと陰性prefixのTTLを保つ。[Google公式条件](https://developers.google.com/safe-browsing/terms)、[警告の案内](https://developers.google.com/safe-browsing/reference/Appropriate.Usage)
 - README・CLAUDE・内部I/F・残タスクを現在のUIKit/Combine・v5・OS18.5へ合わせた。過去の98%や実機確認済みは現在の検証根拠に使わない。
 
-## 公開前に残る条件
+### 公開前に残る条件
 
 | 条件 | 現在の状態・次の確認 |
 |---|---|
@@ -65,7 +84,7 @@ Xcode26.6 (17F113)、Swift6.3.3 / Swift5言語モード、macOS26.5.2。最低�
 
 [申請文](app-store-description.md)、[機械可読メタデータ](app-store-metadata.json)、[プライバシー](privacy-policy-draft.md)、[規約](terms-draft.md)は下書き。App Store Connectへの入力、署名アップロード、審査提出は行っていない。
 
-## 再実行
+### 再実行
 
 実機測定を再開する場合は[メモリ・長時間動作の検証ガイド](memory-testing-guide.md)を使う。今回省略した負荷テストの実施を要求するものではない。短い記録や失敗を長時間合格へ変換しない。
 

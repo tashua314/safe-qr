@@ -1,0 +1,53 @@
+{
+  "status": "draft",
+  "images": [
+    {
+      "device": "iphone",
+      "file": "iphone-01-camera-story.png",
+      "width": 1320,
+      "height": 2868,
+      "source": "../pr-captures/release-2026-12-30/iphone-caution.png",
+      "sha256": "d7cbd4a2f77c179d306a780a30964aa8cb41915b3f0b9786b4efdda6ff02e0c3"
+    },
+    {
+      "device": "iphone",
+      "file": "iphone-02-stop-without-opening.png",
+      "width": 1320,
+      "height": 2868,
+      "source": "../pr-captures/release-2026-12-30/iphone-caution.png",
+      "sha256": "c363038c1c8e267ffcf1fcffa2ddd685edb49ce192f4d6e6bb50e349772cd1e9"
+    },
+    {
+      "device": "iphone",
+      "file": "iphone-03-find-again.png",
+      "width": 1320,
+      "height": 2868,
+      "source": "../pr-captures/release-2026-12-30/iphone-history.png",
+      "sha256": "34493a5b724f356de5db5f42e61a3ac7680d16a58132fad6cf526ab27f985795"
+    },
+    {
+      "device": "ipad",
+      "file": "ipad-01-camera-story.png",
+      "width": 2064,
+      "height": 2752,
+      "source": "../pr-captures/release-2026-12-30/ipad-caution.png",
+      "sha256": "9d7df93875de76d948b6c287c7ab7e9d425dde617d2af3954fccf3a000d1212d"
+    },
+    {
+      "device": "ipad",
+      "file": "ipad-02-stop-without-opening.png",
+      "width": 2064,
+      "height": 2752,
+      "source": "../pr-captures/release-2026-12-30/ipad-caution.png",
+      "sha256": "c1957791024df54dc07a6c21f9e25fe819380ee8c54321ce84b5f44bd1e0cb52"
+    },
+    {
+      "device": "ipad",
+      "file": "ipad-03-find-again.png",
+      "width": 2064,
+      "height": 2752,
+      "source": "../pr-captures/release-2026-12-30/ipad-history.png",
+      "sha256": "cd427b80cdd9208b23accb92517f7c7b0d95e7611fbd8d327c1ed4ea19d137ad"
+    }
+  ]
+}

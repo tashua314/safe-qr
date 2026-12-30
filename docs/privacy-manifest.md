@@ -1,6 +1,6 @@
 # 必須理由APIの宣言
 
-2026-10-15。`SafeQR/SafeQR/PrivacyInfo.xcprivacy`は、`SettingsStore`が自アプリの検出強度と外部チェック設定を保存・参照するため、`NSPrivacyAccessedAPICategoryUserDefaults`の理由`CA92.1`を宣言する。App GroupやMDM・他アプリの設定を読む用途はない。
+2026-12-30。`SafeQR/SafeQR/PrivacyInfo.xcprivacy`は、`SettingsStore`と `UsageMetrics` が自アプリの判定・確認・サイト名取得の設定と端末内の利用件数を保存・参照するため、`NSPrivacyAccessedAPICategoryUserDefaults`の理由`CA92.1`を宣言する。App GroupやMDM・他アプリの設定を読む用途はない。
 
 Appleは必須理由APIの用途をマニフェストへ記載するよう求めており、UserDefaultsを対象としている。[必須理由APIの説明](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api)、[UserDefaultsと理由の定義](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitypereasons)
 

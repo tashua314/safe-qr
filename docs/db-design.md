@@ -1,15 +1,20 @@
-# Core Data スキーマ
+# 履歴の保存と移行
 
-- **ScanRecordEntity**
-  - `id: UUID` (primary)
-  - `url: String` (indexed, unique-ish)
-  - `title: String?`
-  - `domainHash: String` (indexed)
-  - `safety: Int16`（0/1/2）
-  - `scannedAt: Date`（index DESC）
-  - `visitCount: Int32`
-  - `favicon: Binary?`（任意）
+現行はSafeQRv2。旧SafeQRモデルを同じモデルバンドル内に残し、自動の軽量移行で新しい属性を追加する。既存のSQLiteファイルの削除や再作成を行わない。
 
-## ポリシー
-- **最大50件**：保存時に件数>50なら `scannedAt` 昇順で古いものを削除
-- 同一URL検出時は `visitCount += 1` と `scannedAt` 更新
+| ScanRecordEntityの属性 | 意味 |
+|---|---|
+| id / url / title / favicon | ID、読み取ったURL全文、任意のサイト名、従来の画像欄。新規の画像取得は行わない |
+| domainHash | 従来の補助値。識別子や匿名化には使わない。同じURLの照合は文字列で行う |
+| scannedAt | 最後に読み取りの判定を終えた日時。履歴からの再確認では変えない |
+| safety | 0 警告なし、1 注意、2 危険。確認経路と組み合わせて表示する |
+| verification | local 端末内のみ、checked 外部確認済み、cached 外部結果再利用、unverified 外部未確認。空・未知は確認状況不明 |
+| visitCount | 旧版の値を保持。過去の読み取り、キャンセル、履歴からの再訪が混在しており内訳に換算しない |
+| scanCount | 初期値0。新規・同一URLの読み取りの判定完了ごとに1加算。キャンセルを含む |
+| openCount | 初期値0。自動開封と利用者の開封選択時に1加算。履歴からの開封も含む。Webページの表示成功を示す値ではない |
+
+最大50件。読み取りの判定を保存するときに古いものから上限超過分だけ削除する。履歴再確認時は同じ行の最新判定を更新し、拒否でも未確認等を反映する。削除後に届いたタイトルで行を復元しない。
+
+ストアを開けない場合は失敗を呼び出し元に返す。更新・件数制御・削除の途中で失敗したらコンテキストの変更を取り消す。履歴の不調が判定や開封確認を迂回する理由にならないようにする。旧版への切り戻しは移行済みファイルに対して行わない。
+
+[移行テスト](../SafeQR/SafeQRTests/HistoryMigrationTests.swift)で旧モデルの一時SQLite、未確認への再評価、内訳、保存失敗、ストア切断を確認する。
