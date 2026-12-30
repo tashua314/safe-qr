@@ -1,5 +1,5 @@
 {
-  "status": "draft",
+  "status": "prepared_not_submitted",
   "updatedAt": "2026-12-30",
   "appStoreMetadata": {
     "basicInfo": {
@@ -32,15 +32,16 @@
         "email": null
       },
       "demoAccountRequired": false,
-      "notes": "ログインは不要です。カメラ権限を許可し、HTTP(S)のURLを含むQRコードを読み取ってください。画像や動画は保存しません。\n通常のURLは警告がなければ自動で開きます。「設定」から「すべてのリンクを開く前に確認する」をオンにすると、履歴からの再訪でも、開く前に行き先が表示されます。\n注意の確認には、標準設定で https://paypal.example.invalid/ を内容にしたテスト用QRをお使いください。予約済みのテスト用ドメインです。「やめる（推奨）」で戻ると、リンク先に接続せず履歴に判定が残ります。\nGoogle Safe Browsingは初期設定でオフです。オンにした場合、端末でURL候補から計算したSHA-256の先頭4バイトを照会し、完全なハッシュの比較は端末内で行います。外部チェックが完了しなければ開封確認を表示します。サイト名取得も初期設定でオフです。設定で有効にした場合のみ、警告のないHTTPSトップページの開封許可後に補助リクエストを行い、転送を拒否します。\n端末内の利用状況は設定からリセットできます。履歴は最大50件で個別・一括削除できます。プライバシーポリシー、Apple標準使用許諾契約、お問い合わせ先は設定の「アプリ情報」にあります。",
-      "contactStatus": "user_confirmed_private_not_submitted"
+      "notes": "ログインは不要です。カメラ権限を許可し、HTTP(S)のURLを含むQRコードを読み取ってください。画像や動画は保存しません。\n通常のURLは警告がなければ自動で開きます。「設定」から「すべてのリンクを開く前に確認する」をオンにすると、履歴からの再訪でも、開く前に行き先が表示されます。\n注意の表示を試すには、添付の qr-caution.png を別の画面に表示してください。初期設定（標準、外部チェックはオフ）のまま読み取ると、https://paypal.example.invalid に対する注意が出ます。予約済みのテスト用ドメインです。「やめる（推奨）」を選ぶと、リンク先に接続せず履歴に判定が残ります。\nGoogle Safe Browsingは初期設定でオフです。オンにした場合、端末でURL候補から計算したSHA-256の先頭4バイトを照会し、完全なハッシュの比較は端末内で行います。外部チェックが完了しなければ開封確認を表示します。サイト名取得も初期設定でオフです。設定で有効にした場合のみ、警告のないHTTPSトップページの開封許可後に補助リクエストを行い、転送を拒否します。\n端末内の利用状況は設定からリセットできます。履歴は最大50件で個別・一括削除できます。プライバシーポリシー、Apple標準使用許諾契約、お問い合わせ先は設定の「アプリ情報」にあります。",
+      "contactStatus": "user_confirmed_private_not_submitted",
+      "attachment": "app-review/qr-caution.png"
     },
     "support": {
       "operator": "TechGuide合同会社",
       "supportURL": "https://techguide.jp/safeqr/",
       "privacyPolicyURL": "https://techguide.jp/safeqr/privacy/",
       "contact": "https://techguide.jp/contact/?category=other&subject=SafeQR",
-      "status": "2026-12-30にサポート、ポリシー、問い合わせフォーム、Apple標準使用許諾契約のHTTP 200を確認。アプリ変更に伴うポリシー改訂案は未公開。審査用連絡先は非公開資料で管理。"
+      "status": "2026-12-30版。サポートとポリシーを更新し、SafeQRの案内と専用の問い合わせからGA4を除外。審査用連絡先は非公開資料で管理。"
     },
     "pricing": {
       "status": "draft_user_confirmed",
@@ -65,7 +66,7 @@
       "userGeneratedContent": false
     },
     "screenshots": {
-      "status": "updated_draft_pending_review",
+      "status": "user_approved_not_uploaded",
       "specificationsCheckedAt": "2026-12-30",
       "specificationsURL": "https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications",
       "ipad13": {
@@ -74,7 +75,7 @@
           2752
         ]
       },
-      "notes": "2026-10-16採用の構成・コピー・背景を維持し、今回の実装画面で更新した確認案。旧版の承認を新しい画像に引き継がない。未アップロード。",
+      "notes": "掲載順は、QRにかざす、注意が出たら戻る、履歴を見返す。承認済みのファイルをmanifest.jsonのSHA-256で照合する。",
       "candidateInventory": "store-artwork-v4/README.md",
       "previousInventory": "store-artwork-v3/README.md",
       "previousUserConfirmation": {
@@ -93,6 +94,11 @@
           1320,
           2868
         ]
+      },
+      "userConfirmation": {
+        "date": "2026-12-30",
+        "scope": "日本語の掲載文と掲載画像6枚（iPhone・iPad各3枚）",
+        "manifest": "store-artwork-v4/manifest.json"
       }
     },
     "externalServiceUse": {
@@ -102,11 +108,61 @@
       "conditionsCheckedAt": "2026-12-30"
     },
     "appPrivacy": {
-      "status": "draft_requires_verification",
+      "status": "prepared_not_submitted",
       "questionnaireDraft": "app-store-questionnaire-draft.md",
-      "dataCollected": null,
-      "tracking": null,
-      "notes": "端末内の設定、利用件数、履歴、プレビュー時間は独自送信しない。外部照会のハッシュ先頭4バイトとIP等の処理・保持、任意のサイト名取得を別途照合して申告する。公開サイトの解析はアプリの利用件数の集計とは別。"
+      "dataCollected": true,
+      "tracking": false,
+      "dataTypes": [
+        {
+          "type": "Name",
+          "purposes": [
+            "App Functionality"
+          ],
+          "linkedToUser": true,
+          "tracking": false
+        },
+        {
+          "type": "Email Address",
+          "purposes": [
+            "App Functionality"
+          ],
+          "linkedToUser": true,
+          "tracking": false
+        },
+        {
+          "type": "Customer Support",
+          "purposes": [
+            "App Functionality"
+          ],
+          "linkedToUser": true,
+          "tracking": false
+        },
+        {
+          "type": "Browsing History",
+          "purposes": [
+            "App Functionality"
+          ],
+          "linkedToUser": true,
+          "tracking": false
+        },
+        {
+          "type": "Product Interaction",
+          "purposes": [
+            "App Functionality"
+          ],
+          "linkedToUser": true,
+          "tracking": false
+        },
+        {
+          "type": "Other Data Types",
+          "purposes": [
+            "App Functionality"
+          ],
+          "linkedToUser": true,
+          "tracking": false
+        }
+      ],
+      "notes": "任意の安全性照会、サイト名取得の追加通信、自社の固定ページ、問い合わせを含めた保守的な入力方針。自社の固定導線ではGA4を除外。外部照会の保持期間と非識別化は公開資料から確定できないため、申告から除外しない。端末内の履歴・利用件数の全体を送信する意味ではない。"
     },
     "licenseAgreement": {
       "status": "draft_user_confirmed",

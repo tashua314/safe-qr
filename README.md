@@ -47,7 +47,7 @@ Simulatorにはカメラの代わりに`.invalid`テストURL用ボタンを表�
 
 ## 公開前の状態
 
-[検証結果と残条件](docs/release-validation.md)、[タスク](docs/tasks.md)を参照。実機・署名配布・本番認証・申請情報が揃うまで公開可能とは扱わない。提供はTechGuide合同会社。[サポート](https://techguide.jp/safeqr/)・[ポリシー](https://techguide.jp/safeqr/privacy/)・[問い合わせ](https://techguide.jp/contact/?category=other&subject=SafeQR)を設定資料に記載。申請内容は確認待ち。
+[検証結果と残条件](docs/release-validation.md)、[タスク](docs/tasks.md)を参照。実機・署名配布・本番認証・申請情報が揃うまで公開可能とは扱わない。提供はTechGuide合同会社。[サポート](https://techguide.jp/safeqr/)・[ポリシー](https://techguide.jp/safeqr/privacy/)・[問い合わせ](https://techguide.jp/contact/?category=other&subject=SafeQR)を設定資料に記載。日本語掲載文・画像を採用し、App Privacyの入力方針を準備済み。App Store Connectへの登録・アップロード・審査提出は未実施。
 
 - [ビルドと権限](docs/build-and-permissions.md)
 - [安全判定](docs/safety-design.md) / [外部照会](docs/reputation-design.md)

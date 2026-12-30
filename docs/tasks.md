@@ -7,8 +7,11 @@
 - [x] 署名付きRelease、Apple Distribution署名のApp Store配布用IPA、開発用IPA、別IDの計測用アーカイブを用意し、ローカルで検証。
 - [x] ストア説明と審査メモ、掲載画像6枚、質問別回答案、公開ポリシー改訂案を[提出前資料](submission-review.md)に集約。
 - [x] XcodeのWi-Fi接続で実機のカメラ準備5回、待機中のCPU・メモリ10分間を[測定](release-validation.md)。全5回で準備時間1秒未満、旧版の待機中のCPU高止まりは再現せず。検証版は削除済み。
-- [ ] 実機でVoiceOverの読み上げと操作順を確認する。
-- [ ] 公開ポリシーの新仕様反映、App Privacy確定、更新版の原稿・画像確認、実際の年齢レーティング確認。
+- [x] 公開ポリシーとサポートの更新、専用の問い合わせを含むGA4除外、本番の表示と導線の検証。
+- [x] [App Privacyの回答方針](app-store-questionnaire-draft.md)を確定。外部照会の保持について未確認の範囲を明記。
+- [x] 日本語掲載文と画像6枚を採用。審査用QRの内容・メモと配布用IPAを照合し、アプリの[PR #49](https://github.com/tashua314/safe-qr/pull/49)をレビュー・CI後に統合。
+- [ ] App Store Connectの実際の年齢レーティングを確認する。
+- [ ] 実機のVoiceOverは今回の対象外。読み上げと操作順は未確認。
 - [ ] Appleへのアプリ登録・アップロード・審査提出・公開は利用者の指定により別途実施。Issue #8と#27は継続。
 
 ## 2026-10-16 までの経緯

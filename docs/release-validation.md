@@ -44,6 +44,14 @@ InstrumentsのActivity Monitorで取得した検証版プロセスの数値。�
 - **メモリ**。physical footprintの21区間の単純平均13.133 MiB、最小13.111 MiB。開始はカメラ準備完了後。起動直後のピークは未測定。
 - **比較の範囲**。同じ機種でもOS・接続・ビルド条件が変わっているため、改善幅のすべてを特定の修正に帰属させない。充電状態・画面輝度や照明は記録していない。電池消費、発熱、Leaks、UI遅延、実機でのVoiceOverは未確認。
 
+### 配布候補と申請資料の最終照合
+
+- [PR #49](https://github.com/tashua314/safe-qr/pull/49)の対象は `ceeb6479e8b4373c08aeee8d4969a8ca3825da4a`。自動レビューに未解決の指摘がなく、[CIの3ジョブ](https://github.com/tashua314/safe-qr/actions/runs/52678212210)が成功。統合後の `b57944e17fd1d3f05e4f2bcf0b142b2be3d08220` とレビュー対象のGitツリー、IPA作成時の `f063b76` と統合後の `SafeQR/` の一致を確認。
+- 提出候補はApple Distribution署名、デバッグ不可、端末指定なし。ローカルで再展開し、署名、1.0（1）、対象OS・端末、必須理由の宣言、旧・新モデル、設定の3つのURL、[記録したSHA-256](submission-review.md)と照合。
+- [日本語掲載文](app-store-description.md)とJSONは同じ内容。掲載画像6枚は[仕様とハッシュ](store-artwork-v4/manifest.json)を照合し、RGBのPNGでiPhoneは1320 × 2868、iPadは2064 × 2752。審査用[QR](app-review/qr-caution.png)は復号して末尾にスラッシュのないテスト用URLを確認。
+- [サポート](https://techguide.jp/safeqr/)と[ポリシー](https://techguide.jp/safeqr/privacy/)を更新。サイトの117件のテストとビルドが成功。本番で幅320・390・1440pxの表示、FAQ5件、目次、相互リンク、専用フォームを確認。専用画面でGA4のタグ要求は0件。一般フォームと通常ページではタグの読み込みを確認。ブラウザー検証では外部計測を遮断し、問い合わせを送信していない。
+- 既存の検証用iPhoneシミュレータで一時的な画面テストを実行し、設定からポリシー、問い合わせ、Apple標準EULAを順に開いてアプリに戻った。画面の内容はキャプチャで確認。検証専用テストは配布候補に含めていない。
+
 ## 2026-10-16 までの検証記録
 
 更新日：2026-10-16。公開判定は保留。CI成功や文書更新だけでIssue #8を閉じない。
