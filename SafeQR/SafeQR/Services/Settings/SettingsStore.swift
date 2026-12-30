@@ -41,14 +41,26 @@ enum SafetyStrictness: String, CaseIterable {
 
 class SettingsStore {
     static let shared = SettingsStore()
-    private let userDefaults = UserDefaults.standard
+    private let userDefaults: UserDefaults
 
     private enum Keys {
         static let safetyStrictness = "safetyStrictness"
         static let externalReputationEnabled = "externalReputationEnabled"
     }
 
-    private init() {}
+    init(userDefaults: UserDefaults = .standard) {
+        self.userDefaults = userDefaults
+    }
+
+    var confirmEveryLink: Bool {
+        get { userDefaults.bool(forKey: "confirmEveryLink") }
+        set { userDefaults.set(newValue, forKey: "confirmEveryLink") }
+    }
+
+    var fetchHomepageTitles: Bool {
+        get { userDefaults.bool(forKey: "fetchHomepageTitles") }
+        set { userDefaults.set(newValue, forKey: "fetchHomepageTitles") }
+    }
 
     var safetyStrictness: SafetyStrictness {
         get {

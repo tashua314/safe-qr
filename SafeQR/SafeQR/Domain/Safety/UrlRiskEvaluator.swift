@@ -162,9 +162,9 @@ class UrlRiskEvaluator {
     // MARK: - 詳細チェックメソッド
 
     private func checkSuspiciousCharactersDetailed(url: URL) -> DetailedEvaluationResult.EvaluationIssue? {
-        let urlString = url.absoluteString
+        let urlString = url.host?.lowercased() ?? ""
 
-        if urlString.contains("xn--") {
+        if urlString.split(separator: ".").contains(where: { $0.hasPrefix("xn--") }) {
             return DetailedEvaluationResult.EvaluationIssue(
                 category: .punycodeDetected,
                 description: "Punycodeドメイン検出",
@@ -272,7 +272,7 @@ class UrlRiskEvaluator {
     }
 
     private func checkBrandSpoofingDetailed(url: URL) -> DetailedEvaluationResult.EvaluationIssue? {
-        guard let host = url.host?.lowercased() else { return nil }
+        guard let host = url.host?.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".")) else { return nil }
 
         // ブランド名：より厳密なマッチングのため、区切り文字を考慮
         let brandPatterns = [
@@ -321,40 +321,29 @@ class UrlRiskEvaluator {
             return nil
         }
 
-        for (brand, legitimateDomains) in brandPatterns where isWordMatch(host: host, brand: brand) {
-            let isLegitimate = legitimateDomains.contains { legitimate in
-                // 完全一致 または *.legitimate（サブドメイン）の形式かチェック
-                host == legitimate || host.hasSuffix("." + legitimate)
+        let tokens = host.components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }
+        let actions = ["login", "secure", "security", "account", "verify", "update", "support", "banking", "pay", "id"]
+        for (brand, domains) in brandPatterns {
+            let matches = tokens.contains { token in
+                if token == brand { return true }
+                // 短い名前や一般語で、online、metadata、pineappleなどの一部をブランドとみなさない。
+                if brand.count <= 4 || brand == "apple" || domains.isEmpty {
+                    let word = token.trimmingCharacters(in: .decimalDigits)
+                    return word == brand || actions.contains { word == brand + $0 || word == $0 + brand }
+                }
+                return token.contains(brand)
             }
-
-            if !isLegitimate {
-                return DetailedEvaluationResult.EvaluationIssue(
-                    category: .brandSpoofing,
-                    description: "ブランドなりすまし疑い",
-                    score: 3,
-                    details: "有名ブランド名「\(brand)」を含むが正規ドメインではありません。フィッシングサイトの可能性があります"
-                )
-            }
+            guard matches else { continue }
+            return DetailedEvaluationResult.EvaluationIssue(
+                category: .brandSpoofing,
+                description: domains.isEmpty ? "注意が必要な単語" : "ブランドなりすまし疑い",
+                score: 3,
+                details: domains.isEmpty
+                    ? "アドレスに「\(brand)」が含まれます。入力や支払いを求められたら、公式の案内と照合してください。"
+                    : "「\(brand)」を含みますが、登録された公式ドメインと一致しません。"
+            )
         }
-
         return nil
-    }
-
-    /**
-     * 単語境界を考慮したブランド名マッチング
-     * 「x」のような短い文字列の誤検出を防ぐ
-     */
-    private func isWordMatch(host: String, brand: String) -> Bool {
-        // 短すぎる（3文字未満）ブランド名はより厳密にチェック
-        if brand.count < 3 {
-            // ドメイン区切り文字で囲まれているかチェック
-            let separators = CharacterSet(charactersIn: ".-")
-            let components = host.components(separatedBy: separators)
-            return components.contains(brand)
-        } else {
-            // 3文字以上は通常の部分文字列マッチング
-            return host.contains(brand)
-        }
     }
 
     private func checkSuspiciousTLDDetailed(url: URL) -> DetailedEvaluationResult.EvaluationIssue? {

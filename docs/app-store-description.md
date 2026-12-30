@@ -1,6 +1,15 @@
-# App Store申請文（下書き）
+# SafeQR ストア掲載文と審査メモ
 
-2026-10-16更新。運営者はTechGuide合同会社、公開窓口は[問い合わせフォーム](https://techguide.jp/contact/?category=other&subject=SafeQR)。[サポート](https://techguide.jp/safeqr/)・[プライバシー](https://techguide.jp/safeqr/privacy/)は公開確認済み。実機の基本動作・本番API・開発用署名/exportは確認済み。初回カメラ拒否は別Bundle IDで確認済み、10分待機記録も完了。負荷テストは利用者判断で省略。申請方針は無料・日本のみ・Apple標準EULAと利用者確認済み。修正後実機CPUと一部の申請条件は未確認/未確定のため未提出。構造化した項目はapp-store-metadata.jsonを参照。
+2026-12-30の提出前確認用。提供はTechGuide合同会社、無料、日本のみ、ユーティリティ、Apple標準EULA。日本語を掲載予定。英語は参考訳。審査連絡先の値は非公開資料だけに保存する。
+
+| 項目 | 日本語 |
+|---|---|
+| アプリ名 | SafeQR |
+| サブタイトル | QRのリンクを開く前に確認 |
+| キーワード | QRコード,リーダー,スキャナー,URL,履歴,プライバシー |
+| プロモーション | QRコードにカメラをかざすだけ。リンクに気になる点が見つかると、開く前にお知らせ。注意が出たら開かずに戻れます。読み取ったリンクは履歴から見返せます。 |
+| サポート | [SafeQR](https://techguide.jp/safeqr/) |
+| プライバシー | [プライバシーポリシー](https://techguide.jp/safeqr/privacy/) |
 
 ## 日本語
 
@@ -14,16 +23,18 @@ SafeQRは、リンクに気になる点が見つかると、開く前に注意�
 注意や危険の可能性が表示されたら、内容を確認して開くのをやめられます。迷ったときに、いったん立ち止まれます。
 
 3. 読み取ったリンクを、あとから見返す
-履歴は端末内に最大50件保存。読み取った回数や最新の判定を確認でき、不要な履歴は1件ずつでも、まとめてでも削除できます。履歴からリンクを開くときも、あらためてチェックします。
+履歴はこの端末に最大50件残ります。読み取り回数や開封を許可した回数、直近の判定がわかります。履歴から開くときも、もう一度チェックします。不要な履歴は1件ずつでも、まとめてでも削除できます。
 
-チェックの厳しさは「弱・標準・強」から選べます。注意がないと判定されたリンクは、確認画面を挟まずに開きます。外部チェックをONにしていてチェックが完了しなかった場合は、開く前に確認画面が出ます。
+チェックの厳しさは「弱・標準・強」から選べます。初期設定では、警告がないリンクは自動で開きます。設定から、すべてのリンクを開く前に行き先を確認することもできます。外部チェックをONにしていてチェックが完了しなかった場合は、開く前に確認画面が出ます。
 
 判定は安全性を保証しません。危険なサイトの見逃しや、安全なサイトへの誤警告が起こる可能性があります。リンク先や入力情報を確認してください。
 
 通信とプライバシー
 外部チェックは既定OFFです。ONにすると、Google Safe BrowsingへURL候補のSHA-256先頭4バイトを送り、端末内で完全ハッシュを比較します。URL全文はGoogleへ送りませんが、IP等の通信情報が届き、ハッシュの一部から候補が推測される可能性があります。
 
-タイトル取得とブラウザー表示は対象サイトへ通信します。注意・危険・外部未確認では開封を許可するまで開始しません。取得できたタイトルは端末内の履歴へ保存します。
+ブラウザーで開くと対象サイトに接続します。注意・危険・外部未確認の場合、開くかどうかを選ぶまでは接続しません。サイト名の取得は初期設定でオフです。オンにすると、開封を許可した警告のないHTTPSのトップページに限り、履歴用にもう一度アクセスします。
+
+読み取り後の判定や警告への回答などの件数はこの端末で集計します。設定から確認・リセットでき、利用状況を開発者へ送信しません。
 
 iOS/iPadOS18.5以降に対応。現在のアプリ画面は日本語です。
 
@@ -39,19 +50,25 @@ Open the app and point your camera at the code you want to scan. SafeQR checks t
 When a caution or possible danger is shown, you can read the warning and cancel. Take a moment to pause when you are unsure.
 
 3. Find scanned links again
-Keep up to 50 history records on your device. See scan counts and the latest risk result, and delete records individually or all at once. Links opened from history are checked again.
+Keep up to 50 history records on your device. See scan counts, opening approvals and the latest check status, and delete records individually or all at once. Links opened from history are checked again.
 
-Choose low, standard, or high strictness. Links assessed as having no concerns open without a confirmation screen. If external checks are enabled but cannot be completed, a confirmation screen appears before opening.
+Choose low, standard, or high strictness. By default, links with no warning open automatically. You can turn on confirmation for every link, including links from history. If external checks are enabled but cannot be completed, a confirmation screen appears before opening.
 
 Risk checks do not guarantee safety. Risky sites may be missed and harmless sites may be flagged. Check the destination and the information you enter.
 
 Network use
 External checks are off by default. When enabled, SafeQR sends 4-byte SHA-256 prefixes of URL candidates to Google Safe Browsing and compares full hashes on your device. The raw URL is not sent to Google, but network information such as your IP address is visible and prefixes may allow candidates to be inferred.
 
-Title retrieval and browsing contact the destination website. They start only after you allow opening when a warning or an unverified result is shown. Retrieved titles are stored with local history.
+Opening a link contacts its destination. If you see a warning or an unverified result, SafeQR waits for your approval. Site title lookup is off by default. Turning it on adds a separate request only for an approved HTTPS home page with no warning.
+
+Review and reset local usage counts in Settings. SafeQR keeps these counts on your device and does not send them to the developer.
 
 Requires iOS/iPadOS18.5 or later. The app interface is currently in Japanese.
 
 ## 審査メモ
 
-申請前の下書き。カメラ画像・動画は保存せず、QRのURLを評価する。外部チェックは既定OFF。ON時はGoogle Safe Browsing v5 hashes.searchへ4byte SHA-256 prefixだけを送り、完全ハッシュは端末内照合。注意・危険・外部未確認では開封確認が必要で、許可前にタイトル取得とブラウザー表示をしない。履歴再訪も同様。タイトル取得は元URLだけでリダイレクトを追わない。判定には見逃し・誤警告があり得る。実機の基本動作、本番API認証、開発用署名/exportは確認済み。別Bundle IDの新規Releaseで初回カメラ拒否の案内・履歴/設定も確認し、通常版データは保持した。カメラ待機10分の記録は完了。CPU高値に対するレイアウト循環修正はPR #28、修正後実機CPUは未確認。利用者判断で30分連続・多数回スキャン等の負荷テストを省略した。Leaks、温度/電池、UI遅延は未確認。運営者はTechGuide合同会社、公開窓口は[問い合わせフォーム](https://techguide.jp/contact/?category=other&subject=SafeQR)と利用者確認済み。サポートURL https://techguide.jp/safeqr/ とプライバシーURL https://techguide.jp/safeqr/privacy/ の公開を確認済み。無料・日本のみ・Apple標準EULAの申請方針は利用者確認済み。当面は無料アプリ単独で提供し会社の集客・有償サービスへの誘導・顧客向けサービスには使わないと利用者確認済み。広告・課金等で収益化しない既存方針と合わせ、Googleの販売・収益目的でないという条件に照合した。Googleの個別承認ではなく用途変更前に再確認する。年齢/App Privacyの確定は未完了。審査用の氏名・電話・メールは利用者確認済みの非公開資料に分離し、公開Gitでは値をnullに保つ。App Store向け配布・アップロード・審査提出は未実施。詳細はrelease-validation.mdを参照する。
+ログインは不要です。カメラ権限を許可し、HTTP(S)のURLを含むQRコードを読み取ってください。画像や動画は保存しません。
+通常のURLは警告がなければ自動で開きます。「設定」から「すべてのリンクを開く前に確認する」をオンにすると、履歴からの再訪でも、開く前に行き先が表示されます。
+注意の確認には、標準設定で https://paypal.example.invalid/ を内容にしたテスト用QRをお使いください。予約済みのテスト用ドメインです。「やめる（推奨）」で戻ると、リンク先に接続せず履歴に判定が残ります。
+Google Safe Browsingは初期設定でオフです。オンにした場合、端末でURL候補から計算したSHA-256の先頭4バイトを照会し、完全なハッシュの比較は端末内で行います。外部チェックが完了しなければ開封確認を表示します。サイト名取得も初期設定でオフです。設定で有効にした場合のみ、警告のないHTTPSトップページの開封許可後に補助リクエストを行い、転送を拒否します。
+端末内の利用状況は設定からリセットできます。履歴は最大50件で個別・一括削除できます。プライバシーポリシー、Apple標準使用許諾契約、お問い合わせ先は設定の「アプリ情報」にあります。

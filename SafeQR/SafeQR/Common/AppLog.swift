@@ -8,7 +8,7 @@ enum AppLog {
         case historyRecordInvalid, historySaveFailed, titleUpdateFailed, titleRecordMissing
         case coreDataLoadFailed, coreDataSaveFailed, coreDataDeleteFailed
         case externalCheckFailed, externalCheckFinished, titleParseFailed, reputationParseFailed
-        case torchFailed, cameraUnavailable
+        case torchFailed, cameraUnavailable, cameraPreviewStarted
     }
 
     private static let logger = Logger(subsystem: "jp.techguide.SafeQR", category: "diagnostics")

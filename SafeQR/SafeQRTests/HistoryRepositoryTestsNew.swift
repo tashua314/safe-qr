@@ -51,7 +51,7 @@ class HistoryRepositoryTestsNew: XCTestCase {
         let scanRecord = createTestScanRecord(url: "https://example.com", safety: .safe)
 
         // 保存実行
-        repository.upsertScanRecord(scanRecord)
+        try repository.upsertScanRecord(scanRecord)
 
         // 保存確認
         let fetchedRecords = try repository.getAllRecords()
@@ -60,7 +60,7 @@ class HistoryRepositoryTestsNew: XCTestCase {
         let fetchedRecord = try XCTUnwrap(fetchedRecords.first)
         XCTAssertEqual(fetchedRecord.url, "https://example.com")
         XCTAssertEqual(fetchedRecord.safety, .safe)
-        XCTAssertEqual(fetchedRecord.visitCount, 1)
+        XCTAssertEqual(fetchedRecord.scanCount, 1)
     }
 
     /**
@@ -71,19 +71,19 @@ class HistoryRepositoryTestsNew: XCTestCase {
 
         // 1回目の保存
         let firstRecord = createTestScanRecord(url: url, safety: .safe)
-        repository.upsertScanRecord(firstRecord)
+        try repository.upsertScanRecord(firstRecord)
 
         // 2回目の保存（同一URL）
         let secondRecord = createTestScanRecord(url: url, safety: .caution)
-        repository.upsertScanRecord(secondRecord)
+        try repository.upsertScanRecord(secondRecord)
 
-        // 確認：レコード数は1件のまま、visitCountが増加
+        // 確認：レコード数は1件のまま、scanCountが増加
         let fetchedRecords = try repository.getAllRecords()
         XCTAssertEqual(fetchedRecords.count, 1, "Should still have only 1 record")
 
         let fetchedRecord = try XCTUnwrap(fetchedRecords.first)
         XCTAssertEqual(fetchedRecord.url, url)
-        XCTAssertEqual(fetchedRecord.visitCount, 2, "Visit count should be incremented")
+        XCTAssertEqual(fetchedRecord.scanCount, 2, "Scan count should be incremented")
     }
 
     /**
@@ -92,12 +92,12 @@ class HistoryRepositoryTestsNew: XCTestCase {
     func testGetAllRecords() throws {
         // 複数のレコードを時間差で保存
         let record1 = createTestScanRecord(url: "https://first.com", safety: .safe)
-        repository.upsertScanRecord(record1)
+        try repository.upsertScanRecord(record1)
 
         // 少し時間をおいて2つ目を保存
         Thread.sleep(forTimeInterval: 0.1)
         let record2 = createTestScanRecord(url: "https://second.com", safety: .caution)
-        repository.upsertScanRecord(record2)
+        try repository.upsertScanRecord(record2)
 
         // 取得してソート順を確認
         let fetchedRecords = try repository.getAllRecords()
@@ -111,13 +111,13 @@ class HistoryRepositoryTestsNew: XCTestCase {
     /**
      * ID指定での履歴取得テスト
      */
-    func testFetchScanRecordById() {
+    func testFetchScanRecordById() throws {
         // レコード保存
         let scanRecord = createTestScanRecord(url: "https://example.com", safety: .safe)
-        repository.upsertScanRecord(scanRecord)
+        try repository.upsertScanRecord(scanRecord)
 
         // ID指定で取得
-        let fetchedRecord = repository.fetchScanRecord(by: scanRecord.id)
+        let fetchedRecord = try repository.fetchScanRecord(by: scanRecord.id)
 
         XCTAssertNotNil(fetchedRecord, "Should fetch record by ID")
         XCTAssertEqual(fetchedRecord?.url, "https://example.com")
@@ -127,9 +127,9 @@ class HistoryRepositoryTestsNew: XCTestCase {
     /**
      * 存在しないIDでの取得テスト
      */
-    func testFetchNonexistentRecord() {
+    func testFetchNonexistentRecord() throws {
         let nonexistentId = UUID()
-        let fetchedRecord = repository.fetchScanRecord(by: nonexistentId)
+        let fetchedRecord = try repository.fetchScanRecord(by: nonexistentId)
 
         XCTAssertNil(fetchedRecord, "Should return nil for nonexistent ID")
     }
@@ -142,10 +142,10 @@ class HistoryRepositoryTestsNew: XCTestCase {
     func testDeleteScanRecord() throws {
         // レコード保存
         let scanRecord = createTestScanRecord(url: "https://example.com", safety: .safe)
-        repository.upsertScanRecord(scanRecord)
+        try repository.upsertScanRecord(scanRecord)
 
         // 削除実行
-        repository.deleteScanRecord(by: scanRecord.id)
+        try repository.deleteRecord(with: scanRecord.id)
 
         // 削除確認
         let fetchedRecords = try repository.getAllRecords()
@@ -159,14 +159,14 @@ class HistoryRepositoryTestsNew: XCTestCase {
         // 複数レコード保存
         for index in 1 ... 5 {
             let record = createTestScanRecord(url: "https://example\(index).com", safety: .safe)
-            repository.upsertScanRecord(record)
+            try repository.upsertScanRecord(record)
         }
 
         // 保存確認
         XCTAssertEqual(try (repository.getAllRecords()).count, 5)
 
         // 全削除実行
-        repository.deleteAllScanRecords()
+        try repository.deleteAllRecords()
 
         // 削除確認
         let fetchedRecords = try repository.getAllRecords()
@@ -182,7 +182,7 @@ class HistoryRepositoryTestsNew: XCTestCase {
         // 51件のレコードを保存
         for index in 1 ... 51 {
             let record = createTestScanRecord(url: "https://example\(index).com", safety: .safe)
-            repository.upsertScanRecord(record)
+            try repository.upsertScanRecord(record)
 
             // 少しずつ時間をずらして保存順序を明確にする
             Thread.sleep(forTimeInterval: 0.01)
@@ -202,7 +202,7 @@ class HistoryRepositoryTestsNew: XCTestCase {
     // MARK: - 重複URL処理のテスト
 
     /**
-     * 同一URL繰り返し保存時のvisitCount増加テスト
+     * 同一URL繰り返し保存時のscanCount増加テスト
      */
     func testVisitCountIncrement() throws {
         let url = "https://example.com"
@@ -210,15 +210,15 @@ class HistoryRepositoryTestsNew: XCTestCase {
         // 同じURLを5回保存
         for _ in 1 ... 5 {
             let record = createTestScanRecord(url: url, safety: .safe)
-            repository.upsertScanRecord(record)
+            try repository.upsertScanRecord(record)
         }
 
-        // 1つのレコードのvisitCountが5になることを確認
+        // 1つのレコードのscanCountが5になることを確認
         let fetchedRecords = try repository.getAllRecords()
         XCTAssertEqual(fetchedRecords.count, 1, "Should have only 1 record for duplicate URLs")
 
         let record = try XCTUnwrap(fetchedRecords.first)
-        XCTAssertEqual(record.visitCount, 5, "Visit count should be incremented to 5")
+        XCTAssertEqual(record.scanCount, 5, "Scan count should be incremented to 5")
         XCTAssertEqual(record.url, url)
     }
 
@@ -230,7 +230,7 @@ class HistoryRepositoryTestsNew: XCTestCase {
 
         // 1回目の保存
         let firstRecord = createTestScanRecord(url: url, safety: .safe)
-        repository.upsertScanRecord(firstRecord)
+        try repository.upsertScanRecord(firstRecord)
 
         let firstFetch = try XCTUnwrap(repository.getAllRecords().first)
         let firstTimestamp = firstFetch.scannedAt
@@ -238,7 +238,7 @@ class HistoryRepositoryTestsNew: XCTestCase {
         // 時間をおいて2回目の保存
         Thread.sleep(forTimeInterval: 0.1)
         let secondRecord = createTestScanRecord(url: url, safety: .safe)
-        repository.upsertScanRecord(secondRecord)
+        try repository.upsertScanRecord(secondRecord)
 
         // タイムスタンプが更新されていることを確認
         let secondFetch = try XCTUnwrap(repository.getAllRecords().first)
@@ -258,23 +258,23 @@ class HistoryRepositoryTestsNew: XCTestCase {
      */
     func testGetHistoryCount() throws {
         // 初期状態は0件
-        XCTAssertEqual(repository.getHistoryCount(), 0, "Initial count should be 0")
+        XCTAssertEqual(try repository.getRecordCount(), 0, "Initial count should be 0")
 
         // 3件追加
         for index in 1 ... 3 {
             let record = createTestScanRecord(url: "https://example\(index).com", safety: .safe)
-            repository.upsertScanRecord(record)
+            try repository.upsertScanRecord(record)
         }
 
         // 件数確認
-        XCTAssertEqual(repository.getHistoryCount(), 3, "Count should be 3 after adding 3 records")
+        XCTAssertEqual(try repository.getRecordCount(), 3, "Count should be 3 after adding 3 records")
 
         // 1件削除
         let records = try repository.getAllRecords()
-        try repository.deleteScanRecord(by: XCTUnwrap(records.first?.id))
+        try repository.deleteRecord(with: XCTUnwrap(records.first?.id))
 
         // 件数確認
-        XCTAssertEqual(repository.getHistoryCount(), 2, "Count should be 2 after deleting 1 record")
+        XCTAssertEqual(try repository.getRecordCount(), 2, "Count should be 2 after deleting 1 record")
     }
 
     // MARK: - プロトコル準拠メソッドのテスト
@@ -314,7 +314,7 @@ class HistoryRepositoryTestsNew: XCTestCase {
     func testDeleteRecord() throws {
         // レコード保存
         let scanRecord = createTestScanRecord(url: "https://example.com", safety: .safe)
-        repository.upsertScanRecord(scanRecord)
+        try repository.upsertScanRecord(scanRecord)
 
         // プロトコル準拠メソッドで削除
         try repository.deleteRecord(with: scanRecord.id)
@@ -368,7 +368,7 @@ class TestCoreDataStack: CoreDataStack {
         name: "SafeQR", managedObjectModel: CoreDataStack.shared.persistentContainer.managedObjectModel
     )
 
-    override init() {
+    init() {
         super.init()
         setupInMemoryPersistentContainer()
     }
@@ -396,17 +396,5 @@ class TestCoreDataStack: CoreDataStack {
 
     override var viewContext: NSManagedObjectContext {
         return _persistentContainer.viewContext
-    }
-
-    override func saveContext() {
-        let context = _persistentContainer.viewContext
-
-        if context.hasChanges {
-            do {
-                try context.save()
-            } catch {
-                print("❌ Test Core Data save error: \(error)")
-            }
-        }
     }
 }

@@ -16,62 +16,42 @@ struct ScanRecord {
     /// ページタイトル（後から取得するため Optional）
     var title: String?
 
-    /// ドメインのハッシュ値（プライバシー保護のため、URL生値は保存しない）
+    /// 旧モデルと互換性のあるドメインの補助値。履歴にはURL自体も保存する。
     let domainHash: String
 
     /// 安全性レベル（0: safe, 1: caution, 2: danger）
     let safety: SafetyLevel
 
-    /// 最初にスキャンした日時
+    /// 最後にスキャンした日時
     let scannedAt: Date
 
-    /// 訪問回数（同じURLを複数回スキャンした場合にインクリメント）
-    var visitCount: Int32
-
-    /// ファビコンデータ（オプショナル）
+    // 旧版のvisitCountには再訪とキャンセルが混在する。内訳の推定には使わない。
+    var legacyCount: Int32 = 0
+    var scanCount: Int32 = 0
+    var openCount: Int32 = 0
+    var verification: Verification = .unknown
     var favicon: Data?
 
-    // MARK: - イニシャライザ
+    enum Verification: String {
+        case unknown, local, checked, cached, unverified
 
-    /**
-     * 新規スキャンレコード作成用イニシャライザ
-     * @param url: スキャンしたURL
-     * @param safety: 危険度評価結果
-     * @param domainHash: ドメインのハッシュ値
-     */
-    init(url: String, safety: SafetyLevel, domainHash: String) {
-        id = UUID()
-        self.url = url
-        title = nil // 後から取得
-        self.domainHash = domainHash
-        self.safety = safety
-        scannedAt = Date()
-        visitCount = 1
-        favicon = nil
+        var label: String {
+            switch self {
+            case .unknown: return "確認状況不明"
+            case .local: return "端末内のみ"
+            case .checked: return "外部確認済み"
+            case .cached: return "外部結果を再利用"
+            case .unverified: return "外部未確認"
+            }
+        }
     }
 
-    /**
-     * 既存データからの復元用イニシャライザ
-     * Core DataのScanRecordEntityから変換時に使用
-     */
-    init(
-        id: UUID,
-        url: String,
-        title: String?,
-        domainHash: String,
-        safety: SafetyLevel,
-        scannedAt: Date,
-        visitCount: Int32,
-        favicon: Data?
-    ) {
+    init(url: String, safety: SafetyLevel, domainHash: String, id: UUID = UUID(), scannedAt: Date = Date()) {
         self.id = id
         self.url = url
-        self.title = title
         self.domainHash = domainHash
         self.safety = safety
         self.scannedAt = scannedAt
-        self.visitCount = visitCount
-        self.favicon = favicon
     }
 
     // MARK: - ヘルパーメソッド
@@ -89,32 +69,20 @@ struct ScanRecord {
         return host
     }
 
-    /**
-     * ドメインからハッシュ値を生成
-     * プライバシー保護のため、ドメインのみをハッシュ化して保存
-     * @param url: 対象URL
-     * @return: SHA256ハッシュ値の16進文字列
-     */
     static func generateDomainHash(from url: String) -> String {
-        let domain = extractDomain(from: url)
-
-        // SHA256ハッシュ生成（簡易版）
-        // 実際の実装ではより適切なハッシュライブラリを使用
-        return String(domain.hashValue)
+        String(extractDomain(from: url).hashValue)
     }
 
-    /**
-     * 表示用のタイトルを取得
-     * title が nil の場合はドメイン名を返す
-     */
     var displayTitle: String {
-        return title ?? ScanRecord.extractDomain(from: url)
+        let domain = Self.extractDomain(from: url)
+        guard let title, !title.isEmpty, title != url else { return domain }
+        return title
     }
 
-    /**
-     * 安全性レベルの表示用テキスト
-     */
     var safetyDisplayText: String {
-        return safety.displayName
+        if safety == .safe && (verification == .unknown || verification == .unverified) {
+            return verification.label
+        }
+        return "\(safety == .safe ? "警告なし" : safety.displayName) · \(verification.label)"
     }
 }

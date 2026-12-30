@@ -48,9 +48,8 @@ class HtmlTitleFetcher: HtmlTitleFetcherProtocol {
     /// 短く設定してアプリの応答性を保つ
     private let timeoutInterval: TimeInterval = 5.0
 
-    /// 取得する最大データサイズ（バイト）
-    /// 大きなページでメモリを消費しすぎないよう制限
-    private let maxContentLength: Int = 50000 // 50KB
+    // 取得する最大データサイズ（バイト）
+    // 大きなページでメモリを消費しすぎないよう制限
 
     private let sessionConfiguration: URLSessionConfiguration
 
@@ -88,6 +87,7 @@ class HtmlTitleFetcher: HtmlTitleFetcherProtocol {
         // URLSession設定
         let config = (sessionConfiguration.copy() as? URLSessionConfiguration) ?? .ephemeral
         config.urlCache = nil
+        config.urlCredentialStorage = nil
         config.httpCookieStorage = nil
         config.httpShouldSetCookies = false
         config.timeoutIntervalForRequest = timeoutInterval
@@ -101,23 +101,17 @@ class HtmlTitleFetcher: HtmlTitleFetcherProtocol {
             "Accept-Encoding": "gzip, deflate"
         ]
 
-        let session = URLSession(configuration: config, delegate: HtmlTitleSessionDelegate(), delegateQueue: nil)
-
-        // リクエスト作成
-        var request = URLRequest(url: urlObject)
-        request.httpMethod = "GET"
-        request.cachePolicy = .reloadIgnoringLocalCacheData // キャッシュを無視して最新を取得
-
-        // データタスク実行
-        session.dataTask(with: request) { [weak self] data, response, error in
-            session.finishTasksAndInvalidate()
-            let fetchTime = Date().timeIntervalSince(startTime) * 1000 // ミリ秒
-
-            // メインスレッドでコールバック実行
+        let delegate = HtmlTitleSessionDelegate { [weak self] data, response, error in
+            let elapsed = Date().timeIntervalSince(startTime) * 1000
             DispatchQueue.main.async {
-                self?.handleResponse(data: data, response: response, error: error, fetchTime: fetchTime, completion: completion)
+                self?.handleResponse(data: data, response: response, error: error, fetchTime: elapsed, completion: completion)
             }
-        }.resume()
+        }
+        let session = URLSession(configuration: config, delegate: delegate, delegateQueue: nil)
+        var request = URLRequest(url: urlObject)
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        session.dataTask(with: request).resume()
+        session.finishTasksAndInvalidate()
     }
 
     // MARK: - Protocol Conformance
@@ -139,50 +133,6 @@ class HtmlTitleFetcher: HtmlTitleFetcherProtocol {
             }
         }
     }
-
-    /**
-     * 複数URLから並行してタイトルを取得
-     * @param urls: タイトルを取得するURL配列
-     * @param completion: 全て完了時のコールバック（URL: 結果の辞書）
-     */
-    func fetchTitles(from urls: [String], completion: @escaping ([String: TitleFetchResult]) -> Void) {
-        guard !urls.isEmpty else {
-            DispatchQueue.main.async {
-                completion([:])
-            }
-            return
-        }
-
-        let dispatchGroup = DispatchGroup()
-        var results: [String: TitleFetchResult] = [:]
-        let resultsQueue = DispatchQueue(label: "title.fetch.results", attributes: .concurrent)
-
-        // 並行実行
-        for url in urls {
-            dispatchGroup.enter()
-
-            fetchTitle(from: url) { result in
-                resultsQueue.async(flags: .barrier) {
-                    switch result {
-                    case let .success(titleResult):
-                        results[url] = titleResult
-                    case .failure:
-                        // エラーの場合は失敗結果を格納
-                        results[url] = TitleFetchResult(title: nil, fetchTimeMs: 0, isSuccess: false)
-                    }
-
-                    dispatchGroup.leave()
-                }
-            }
-        }
-
-        // 全て完了時にコールバック実行
-        dispatchGroup.notify(queue: .main) {
-            completion(results)
-        }
-    }
-
-    // MARK: - プライベートメソッド
 
     /**
      * レスポンス処理
@@ -228,13 +178,6 @@ class HtmlTitleFetcher: HtmlTitleFetcherProtocol {
         }
 
         // データサイズ制限チェック
-        guard data.count <= maxContentLength else {
-            // データが大きすぎる場合は先頭部分のみ使用
-            let limitedData = data.prefix(maxContentLength)
-            processHtmlData(Data(limitedData), fetchTime: fetchTime, completion: completion)
-            return
-        }
-
         processHtmlData(data, fetchTime: fetchTime, completion: completion)
     }
 
@@ -320,7 +263,7 @@ class HtmlTitleFetcher: HtmlTitleFetcherProtocol {
         for pattern in patterns {
             do {
                 let regex = try NSRegularExpression(pattern: pattern, options: [.caseInsensitive, .dotMatchesLineSeparators])
-                let range = NSRange(location: 0, length: html.count)
+                let range = NSRange(html.startIndex..., in: html)
 
                 if let match = regex.firstMatch(in: html, options: [], range: range) {
                     let titleRange = match.range(at: 1) // 1番目のキャプチャグループ
@@ -384,7 +327,47 @@ class HtmlTitleFetcher: HtmlTitleFetcherProtocol {
 }
 
 /// 開封許可は元URLに限る。未評価のリダイレクト先へタイトル取得を転送しない。
-final class HtmlTitleSessionDelegate: NSObject, URLSessionTaskDelegate {
+/// URLSessionの直列delegate queueだけで受信バッファを扱う。
+final class HtmlTitleSessionDelegate: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+    static let limit = 50000
+    private var buffer = Data()
+    private var completion: ((Data, URLResponse?, Error?) -> Void)?
+
+    init(completion: ((Data, URLResponse?, Error?) -> Void)? = nil) {
+        self.completion = completion
+    }
+
+    func urlSession(
+        _: URLSession, dataTask _: URLSessionDataTask, didReceive response: URLResponse,
+        completionHandler: @escaping (URLSession.ResponseDisposition) -> Void
+    ) {
+        guard let http = response as? HTTPURLResponse, 200 ... 299 ~= http.statusCode,
+              ["text/html", "application/xhtml+xml"].contains(http.mimeType ?? "") else {
+            completionHandler(.cancel)
+            return
+        }
+        completionHandler(.allow)
+    }
+
+    func urlSession(_: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+        guard completion != nil else { return }
+        buffer.append(data.prefix(Self.limit - buffer.count))
+        if buffer.count >= Self.limit {
+            finish(dataTask.response, error: nil)
+            dataTask.cancel()
+        }
+    }
+
+    func urlSession(_: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        finish(task.response, error: error)
+    }
+
+    private func finish(_ response: URLResponse?, error: Error?) {
+        let callback = completion
+        completion = nil
+        callback?(buffer, response, error)
+    }
+
     func urlSession(
         _: URLSession, task _: URLSessionTask, willPerformHTTPRedirection _: HTTPURLResponse,
         newRequest _: URLRequest, completionHandler: @escaping (URLRequest?) -> Void

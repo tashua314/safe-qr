@@ -15,13 +15,21 @@ final class SafeQRUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["設定"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["注意URL テスト"].waitForExistence(timeout: 10))
+        let guide = app.staticTexts["scanner-guide"]
+        XCTAssertTrue(guide.exists)
+        for label in ["履歴", "設定"] {
+            let button = app.buttons[label]
+            XCTAssertTrue(button.isHittable)
+            XCTAssertLessThanOrEqual(button.frame.maxY, guide.frame.minY)
+            XCTAssertGreaterThanOrEqual(button.frame.height, 44)
+        }
         capture(app, name: "Scanner")
 
         app.buttons["設定"].tap()
         XCTAssertTrue(app.navigationBars["設定"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["外部安全性チェック"].exists)
         XCTAssertTrue(app.segmentedControls.buttons["強"].isSelected, "再起動後も強設定が保存される")
-        let externalSwitch = app.switches.firstMatch
+        let externalSwitch = app.switches["外部安全性チェック"]
         XCTAssertEqual(externalSwitch.value as? String, "1")
         app.segmentedControls.buttons["標準"].tap()
         externalSwitch.tap()
@@ -39,7 +47,13 @@ final class SafeQRUITests: XCTestCase {
         app.buttons["危険URL テスト"].tap()
         XCTAssertTrue(app.staticTexts["危険な可能性があります"].waitForExistence(timeout: 5))
         capture(app, name: "Danger warning")
-        app.buttons["ブロックする（推奨）"].tap()
+        let decline = app.buttons["開かずに戻る（推奨）"]
+        for _ in 0 ..< 5 where !decline.isHittable {
+            app.scrollViews["開封確認"].swipeUp()
+        }
+        XCTAssertTrue(decline.isHittable)
+        capture(app, name: "Danger actions")
+        app.buttons["開かずに戻る（推奨）"].tap()
 
         app.buttons["履歴"].tap()
         XCTAssertTrue(app.navigationBars["履歴"].waitForExistence(timeout: 5))
@@ -49,20 +63,76 @@ final class SafeQRUITests: XCTestCase {
         app.staticTexts["xn--e1afmkfd-paypal.example.invalid"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["危険な可能性があります"].waitForExistence(timeout: 5))
         capture(app, name: "History revisit warning")
-        app.buttons["ブロックする（推奨）"].tap()
+        app.buttons["開かずに戻る（推奨）"].tap()
         app.buttons["閉じる"].tap()
         XCTAssertTrue(app.buttons["注意URL テスト"].exists)
 
         // CIはAPIキー未設定。未照会をsafeとして自動開封しないことを画面でも確認する。
         app.buttons["設定"].tap()
-        if app.switches.firstMatch.value as? String != "1" { app.switches.firstMatch.tap() }
+        if app.switches["外部安全性チェック"].value as? String != "1" { app.switches["外部安全性チェック"].tap() }
         app.buttons["閉じる"].tap()
         app.buttons["安全URL テスト"].tap()
         XCTAssertTrue(app.staticTexts["外部チェックは未確認です"].waitForExistence(timeout: 10))
         capture(app, name: "Unverified external warning")
         app.buttons["やめる（推奨）"].tap()
+        app.buttons["履歴"].tap()
+        XCTAssertTrue(app.staticTexts["外部未確認"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["SAFE"].exists)
+        capture(app, name: "Unverified history")
+        app.buttons["閉じる"].tap()
         app.buttons["設定"].tap()
-        if app.switches.firstMatch.value as? String != "0" { app.switches.firstMatch.tap() }
+        if app.switches["外部安全性チェック"].value as? String != "0" { app.switches["外部安全性チェック"].tap() }
+        app.buttons["閉じる"].tap()
+    }
+
+    @MainActor
+    func testConfirmEveryLinkPrivacyAndLocalUsage() {
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["設定"].waitForExistence(timeout: 10))
+        app.buttons["設定"].tap()
+        let external = app.switches["外部安全性チェック"]
+        if external.value as? String != "0" { external.tap() }
+        let every = app.switches["すべてのリンクを開く前に確認する"]
+        if every.value as? String != "1" { every.tap() }
+        XCTAssertEqual(every.value as? String, "1")
+        capture(app, name: "Confirm setting")
+        app.buttons["閉じる"].tap()
+        app.buttons["安全URL テスト"].tap()
+        XCTAssertTrue(app.staticTexts["このリンクを開きますか？"].waitForExistence(timeout: 5))
+        capture(app, name: "Confirm link")
+        app.buttons["開かずに戻る"].tap()
+        app.buttons["履歴"].tap()
+        app.staticTexts["example.invalid"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["開かずに戻る"].waitForExistence(timeout: 5))
+        app.buttons["開かずに戻る"].tap()
+        app.buttons["閉じる"].tap()
+        app.buttons["設定"].tap()
+        XCTAssertEqual(every.value as? String, "1")
+        every.tap()
+        let table = app.tables.firstMatch
+        let usage = app.staticTexts["この端末の利用状況"]
+        for _ in 0 ..< 6 where !usage.isHittable {
+            table.swipeUp()
+        }
+        XCTAssertTrue(usage.isHittable)
+        usage.tap()
+        let reset = app.staticTexts["集計をリセット"]
+        XCTAssertTrue(reset.waitForExistence(timeout: 5))
+        capture(app, name: "Local usage")
+        reset.tap()
+        app.alerts.firstMatch.buttons["リセット"].tap()
+        XCTAssertTrue(app.staticTexts["対象なし"].firstMatch.waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        let privacy = app.staticTexts["プライバシーポリシー"]
+        for _ in 0 ..< 6 where !privacy.isHittable {
+            table.swipeUp()
+        }
+        XCTAssertTrue(privacy.isHittable)
+        XCTAssertTrue(app.staticTexts["利用規約（Apple標準使用許諾契約）"].exists)
+        XCTAssertTrue(app.staticTexts["お問い合わせ"].exists)
+        capture(app, name: "Privacy links")
         app.buttons["閉じる"].tap()
     }
 
@@ -74,7 +144,7 @@ final class SafeQRUITests: XCTestCase {
         XCTAssertTrue(app.buttons["設定"].waitForExistence(timeout: 10))
         app.buttons["設定"].tap()
         app.segmentedControls.buttons["標準"].tap()
-        if app.switches.firstMatch.value as? String != "0" { app.switches.firstMatch.tap() }
+        if app.switches["外部安全性チェック"].value as? String != "0" { app.switches["外部安全性チェック"].tap() }
         app.buttons["閉じる"].tap()
         app.buttons["注意URL テスト"].tap()
         XCTAssertTrue(app.buttons["続行する"].waitForExistence(timeout: 5))
@@ -105,7 +175,7 @@ final class SafeQRUITests: XCTestCase {
             XCTAssertTrue(app.buttons["設定"].waitForExistence(timeout: 10))
             app.buttons["設定"].tap()
             app.segmentedControls.buttons["標準"].tap()
-            if app.switches.firstMatch.value as? String != "0" { app.switches.firstMatch.tap() }
+            if app.switches["外部安全性チェック"].value as? String != "0" { app.switches["外部安全性チェック"].tap() }
             app.buttons["閉じる"].tap()
             app.buttons["危険URL テスト"].tap()
             XCTAssertTrue(app.staticTexts["危険な可能性があります"].waitForExistence(timeout: 5))
@@ -117,7 +187,7 @@ final class SafeQRUITests: XCTestCase {
             }
             XCTAssertTrue(toggle.isHittable)
             toggle.tap()
-            let block = app.buttons["ブロックする（推奨）"]
+            let block = app.buttons["開かずに戻る（推奨）"]
             for _ in 0 ..< 5 where !block.isHittable {
                 scroll.swipeUp()
             }
@@ -137,11 +207,11 @@ final class SafeQRUITests: XCTestCase {
         XCTAssertTrue(app.buttons["設定"].waitForExistence(timeout: 10))
         app.buttons["設定"].tap()
         app.segmentedControls.buttons["標準"].tap()
-        if app.switches.firstMatch.value as? String != "0" { app.switches.firstMatch.tap() }
+        if app.switches["外部安全性チェック"].value as? String != "0" { app.switches["外部安全性チェック"].tap() }
         app.buttons["閉じる"].tap()
         app.buttons["危険URL テスト"].tap()
-        XCTAssertTrue(app.buttons["ブロックする（推奨）"].waitForExistence(timeout: 5))
-        app.buttons["ブロックする（推奨）"].tap()
+        XCTAssertTrue(app.buttons["開かずに戻る（推奨）"].waitForExistence(timeout: 5))
+        app.buttons["開かずに戻る（推奨）"].tap()
         app.buttons["履歴"].tap()
         let record = app.staticTexts["xn--e1afmkfd-paypal.example.invalid"].firstMatch
         XCTAssertTrue(record.waitForExistence(timeout: 5))
@@ -181,7 +251,7 @@ final class SafeQRUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["設定"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.textViews["外部チェックの説明"].exists, "利用開始前にGoogle出典と精度の限界を表示する")
         app.segmentedControls.buttons["強"].tap()
-        if app.switches.firstMatch.value as? String != "1" { app.switches.firstMatch.tap() }
+        if app.switches["外部安全性チェック"].value as? String != "1" { app.switches["外部安全性チェック"].tap() }
         app.buttons["閉じる"].tap()
     }
 

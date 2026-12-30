@@ -11,7 +11,7 @@ class OpenConfirmViewController: UIViewController {
 
     private let detectedIssues: [String]
 
-    var onUserDecision: ((Bool) -> Void)?
+    var onUserDecision: ((LinkDecision) -> Void)?
 
     // MARK: - UI Components
 
@@ -79,6 +79,9 @@ class OpenConfirmViewController: UIViewController {
         super.viewDidLoad()
         setupUI()
         configureForSafetyLevel()
+        if isExternalCheckUnverified, safetyLevel != .safe {
+            adviceLabel.text = "外部チェックも完了していません。開かずに戻ることをおすすめします。"
+        }
         setupAccessibility()
     }
 
@@ -108,7 +111,7 @@ class OpenConfirmViewController: UIViewController {
 
     private func setupDescriptionLabel() {
         descriptionLabel.textAlignment = .center
-        descriptionLabel.font = UIFont.systemFont(ofSize: 16)
+        descriptionLabel.font = UIFont.preferredFont(forTextStyle: .body)
         descriptionLabel.textColor = .label
         descriptionLabel.numberOfLines = 0
         descriptionLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -119,7 +122,7 @@ class OpenConfirmViewController: UIViewController {
 
     private func setupAdviceLabel() {
         adviceLabel.textAlignment = .center
-        adviceLabel.font = UIFont.systemFont(ofSize: 14)
+        adviceLabel.font = UIFont.preferredFont(forTextStyle: .subheadline)
         adviceLabel.textColor = .secondaryLabel
         adviceLabel.numberOfLines = 0
         adviceLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -135,12 +138,8 @@ class OpenConfirmViewController: UIViewController {
         }
 
         detailToggleButton.setTitle("詳細を確認 ▼", for: .normal)
-        detailToggleButton.titleLabel?.font = UIFont.systemFont(ofSize: 14, weight: .medium)
-        detailToggleButton.setTitleColor(.systemBlue, for: .normal)
-        detailToggleButton.backgroundColor = UIColor.systemBlue.withAlphaComponent(0.1)
-        detailToggleButton.layer.cornerRadius = 8
         detailToggleButton.translatesAutoresizingMaskIntoConstraints = false
-        setButtonContentInsets(detailToggleButton, insets: UIEdgeInsets(top: 8, left: 12, bottom: 8, right: 12))
+        detailToggleButton.configureDialogAction(.tinted())
 
         detailToggleButton.addTarget(self, action: #selector(toggleDetailTapped), for: .touchUpInside)
         dialogContainer.addSubview(detailToggleButton)
@@ -154,7 +153,7 @@ class OpenConfirmViewController: UIViewController {
         detailContainer.alpha = 0
 
         detailLabel.textAlignment = .left
-        detailLabel.font = UIFont.systemFont(ofSize: 14)
+        detailLabel.font = UIFont.preferredFont(forTextStyle: .subheadline)
         detailLabel.textColor = .label
         detailLabel.numberOfLines = 0
         detailLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -184,34 +183,31 @@ class OpenConfirmViewController: UIViewController {
     private func setupButtonStackView() {
         buttonStackView.axis = .vertical
         buttonStackView.spacing = 12
-        buttonStackView.distribution = .fillEqually
+        buttonStackView.distribution = .fill
         buttonStackView.translatesAutoresizingMaskIntoConstraints = false
         dialogContainer.addSubview(buttonStackView)
     }
 
     private func setupRecommendedButton() {
-        recommendedButton.titleLabel?.font = UIFont.systemFont(ofSize: 18, weight: .bold)
-        recommendedButton.backgroundColor = .systemBlue
-        recommendedButton.setTitleColor(.white, for: .normal)
-        recommendedButton.layer.cornerRadius = 12
         recommendedButton.translatesAutoresizingMaskIntoConstraints = false
 
-        setButtonContentInsets(recommendedButton, insets: UIEdgeInsets(top: 16, left: 24, bottom: 16, right: 24))
+        var primary = UIButton.Configuration.filled()
+        primary.baseBackgroundColor = UIColor(red: 0.07, green: 0.34, blue: 0.68, alpha: 1)
+        primary.baseForegroundColor = .white
+        recommendedButton.configureDialogAction(primary)
 
         recommendedButton.addTarget(self, action: #selector(recommendedButtonTapped), for: .touchUpInside)
         buttonStackView.addArrangedSubview(recommendedButton)
     }
 
     private func setupAlternativeButton() {
-        alternativeButton.titleLabel?.font = UIFont.systemFont(ofSize: 16)
-        alternativeButton.backgroundColor = .clear
-        alternativeButton.setTitleColor(.systemRed, for: .normal)
-        alternativeButton.layer.borderColor = UIColor.systemRed.cgColor
-        alternativeButton.layer.borderWidth = 1
-        alternativeButton.layer.cornerRadius = 12
         alternativeButton.translatesAutoresizingMaskIntoConstraints = false
 
-        setButtonContentInsets(alternativeButton, insets: UIEdgeInsets(top: 16, left: 24, bottom: 16, right: 24))
+        var secondary = UIButton.Configuration.plain()
+        secondary.baseForegroundColor = .label
+        secondary.background.strokeColor = .separator
+        secondary.background.strokeWidth = 1
+        alternativeButton.configureDialogAction(secondary)
 
         alternativeButton.addTarget(self, action: #selector(alternativeButtonTapped), for: .touchUpInside)
         buttonStackView.addArrangedSubview(alternativeButton)
@@ -275,7 +271,9 @@ class OpenConfirmViewController: UIViewController {
         if !detectedIssues.isEmpty {
             constraints.append(contentsOf: [
                 detailToggleButton.topAnchor.constraint(equalTo: informationBottom, constant: 12),
-                detailToggleButton.centerXAnchor.constraint(equalTo: dialogContainer.centerXAnchor),
+                detailToggleButton.leadingAnchor.constraint(equalTo: dialogContainer.leadingAnchor, constant: 24),
+                detailToggleButton.trailingAnchor.constraint(equalTo: dialogContainer.trailingAnchor, constant: -24),
+                detailToggleButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
 
                 detailContainer.topAnchor.constraint(equalTo: detailToggleButton.bottomAnchor, constant: 8),
                 detailContainer.leadingAnchor.constraint(equalTo: dialogContainer.leadingAnchor, constant: 24),
@@ -309,7 +307,6 @@ class OpenConfirmViewController: UIViewController {
         case .caution:
             configureCautionLevel()
         case .safe:
-            // safeの場合はこのダイアログは表示されないはずだが、念のため
             configureSafeLevel()
         }
     }
@@ -321,16 +318,16 @@ class OpenConfirmViewController: UIViewController {
         titleLabel.text = "危険な可能性があります"
         titleLabel.textColor = .systemRed
 
-        descriptionLabel.text = "このリンクは危険な可能性が高いと判定されました。\n詐欺サイトやマルウェアの感染リスクがあります。"
+        descriptionLabel.text = "個人情報を盗まれたり、有害なアプリを入れるよう誘導されたりするおそれがあります。"
 
         adviceLabel.text = safetyLevel.recommendedAction
 
         // ボタンの設定（危険度が高いため、より強い表現）
-        recommendedButton.setTitle("ブロックする（推奨）", for: .normal)
-        recommendedButton.backgroundColor = .systemRed
+        recommendedButton.setTitle("開かずに戻る（推奨）", for: .normal)
 
-        alternativeButton.setTitle("自己責任で開く", for: .normal)
-        alternativeButton.setTitleColor(.systemRed, for: .normal)
+        alternativeButton.setTitle("危険性を理解して開く", for: .normal)
+        alternativeButton.configuration?.baseForegroundColor = .systemRed
+        alternativeButton.configuration?.background.strokeColor = .systemRed
     }
 
     private func configureCautionLevel() {
@@ -338,34 +335,34 @@ class OpenConfirmViewController: UIViewController {
         warningIconLabel.textColor = .systemOrange
 
         titleLabel.text = "不審な可能性があります"
-        titleLabel.textColor = .systemOrange
+        titleLabel.textColor = .label
 
-        descriptionLabel.text = "このリンクには注意が必要です。\n不審なサイトやフィッシングサイトの可能性があります。"
+        descriptionLabel.text = "偽のサイトに誘導されるおそれがあります。"
 
         adviceLabel.text = safetyLevel.recommendedAction
 
         recommendedButton.setTitle("やめる（推奨）", for: .normal)
-        recommendedButton.backgroundColor = .systemOrange
 
         alternativeButton.setTitle("続行する", for: .normal)
-        alternativeButton.setTitleColor(.systemOrange, for: .normal)
-        alternativeButton.layer.borderColor = UIColor.systemOrange.cgColor
     }
 
     private func configureSafeLevel() {
-        configureUnverifiedLevel()
+        warningIconLabel.text = "🔗"
+        titleLabel.text = "このリンクを開きますか？"
+        descriptionLabel.text = "警告はありません。行き先が正しいか確認してください。"
+        adviceLabel.text = "開くと、このサイトへの通信が始まります。"
+        recommendedButton.setTitle("開かずに戻る", for: .normal)
+        alternativeButton.setTitle("リンクを開く", for: .normal)
     }
 
     private func configureUnverifiedLevel() {
         warningIconLabel.text = "⚠️"
         titleLabel.text = "外部チェックは未確認です"
-        titleLabel.textColor = .systemOrange
-        descriptionLabel.text = "外部チェックを完了できませんでした。ローカル評価だけでは安全性を保証できません。"
+        titleLabel.textColor = .label
+        descriptionLabel.text = "外部チェックを完了できませんでした。心当たりがない場合は開かないでください。"
         adviceLabel.text = "開くと、このサイトへの通信が始まります。"
         recommendedButton.setTitle("やめる（推奨）", for: .normal)
-        recommendedButton.backgroundColor = .systemOrange
         alternativeButton.setTitle("未確認のまま開く", for: .normal)
-        alternativeButton.setTitleColor(.systemOrange, for: .normal)
     }
 
     private func setupAccessibility() {
@@ -380,10 +377,11 @@ class OpenConfirmViewController: UIViewController {
 
         // VoiceOver用のラベル設定
         titleLabel.accessibilityTraits = .header
-        recommendedButton.accessibilityHint = "安全な選択です"
-        alternativeButton.accessibilityHint = "リスクがあります"
+        recommendedButton.accessibilityHint = "このリンクを開かずに戻ります"
+        alternativeButton.accessibilityHint = "表示したサイトへの通信を開始します"
 
-        UIAccessibility.post(notification: .screenChanged, argument: titleLabel)
+        view.accessibilityViewIsModal = true
+        UIAccessibility.post(notification: .screenChanged, argument: isDetailExpanded ? detailLabel : titleLabel)
     }
 
     // MARK: - Animation
@@ -414,23 +412,28 @@ class OpenConfirmViewController: UIViewController {
 
     @objc private func recommendedButtonTapped() {
         // 安全な選択（URLを開かない）
-        dismissWithDecision(shouldOpen: false)
+        dismissWithDecision(.decline)
     }
 
     @objc private func alternativeButtonTapped() {
         // リスクを承知でURLを開く
-        dismissWithDecision(shouldOpen: true)
+        dismissWithDecision(.open)
     }
 
     @objc private func backgroundTapped() {
         // 背景タップは安全な選択（URLを開かない）として扱う
-        dismissWithDecision(shouldOpen: false)
+        dismissWithDecision(.dismiss)
     }
 
     @objc private func toggleDetailTapped() {
         isDetailExpanded.toggle()
-        collapsedDetailConstraint?.isActive = !isDetailExpanded
-        detailBottomConstraint?.isActive = isDetailExpanded
+        if isDetailExpanded {
+            collapsedDetailConstraint?.isActive = false
+            detailBottomConstraint?.isActive = true
+        } else {
+            detailBottomConstraint?.isActive = false
+            collapsedDetailConstraint?.isActive = true
+        }
         setupAccessibility()
 
         UIView.animate(
@@ -458,14 +461,14 @@ class OpenConfirmViewController: UIViewController {
         )
     }
 
-    private func dismissWithDecision(shouldOpen: Bool) {
+    private func dismissWithDecision(_ decision: LinkDecision) {
         guard !hasDecided else { return }
         hasDecided = true
         recommendedButton.isEnabled = false
         alternativeButton.isEnabled = false
         animateOut { [weak self] in
             self?.dismiss(animated: false) {
-                self?.onUserDecision?(shouldOpen)
+                self?.onUserDecision?(decision)
             }
         }
     }
@@ -502,7 +505,7 @@ private extension OpenConfirmViewController {
 
     private func setupTitleLabel() {
         titleLabel.textAlignment = .center
-        titleLabel.font = UIFont.systemFont(ofSize: 20, weight: .bold)
+        titleLabel.font = UIFont.preferredFont(forTextStyle: .title3)
         titleLabel.numberOfLines = 0
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
 
@@ -513,9 +516,10 @@ private extension OpenConfirmViewController {
 
     private func setupUrlLabel() {
         urlLabel.text = url
+        urlLabel.accessibilityLabel = "行き先、" + url
         urlLabel.textAlignment = .center
-        urlLabel.font = UIFont.systemFont(ofSize: 14, weight: .medium)
-        urlLabel.textColor = .secondaryLabel
+        urlLabel.font = UIFont.preferredFont(forTextStyle: .callout)
+        urlLabel.textColor = .label
         urlLabel.numberOfLines = 0
         urlLabel.lineBreakMode = .byCharWrapping // 長いURLを折り返し
         urlLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -558,42 +562,5 @@ extension OpenConfirmViewController: UIGestureRecognizerDelegate {
     func gestureRecognizer(_: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
         guard let target = touch.view else { return false }
         return !target.isDescendant(of: dialogContainer)
-    }
-}
-
-private extension OpenConfirmViewController {
-    func setButtonContentInsets(_ button: UIButton, insets: UIEdgeInsets) {
-        var config: UIButton.Configuration
-
-        if button == recommendedButton {
-            config = UIButton.Configuration.filled()
-            config.baseBackgroundColor = .systemBlue
-            config.baseForegroundColor = .white
-            config.cornerStyle = .medium
-        } else if button == alternativeButton {
-            config = UIButton.Configuration.plain()
-            config.background.strokeColor = .systemRed
-            config.background.strokeWidth = 1
-            config.baseForegroundColor = .systemRed
-            config.cornerStyle = .medium
-        } else {
-            config = UIButton.Configuration.tinted()
-            config.baseBackgroundColor = UIColor.systemBlue.withAlphaComponent(0.1)
-            config.baseForegroundColor = .systemBlue
-            config.cornerStyle = .small
-        }
-
-        config.contentInsets = NSDirectionalEdgeInsets(
-            top: insets.top,
-            leading: insets.left,
-            bottom: insets.bottom,
-            trailing: insets.right
-        )
-
-        let title = button.title(for: .normal)
-        button.configuration = config
-        if let title = title {
-            button.setTitle(title, for: .normal)
-        }
     }
 }

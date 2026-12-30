@@ -1,6 +1,6 @@
 {
   "status": "draft",
-  "updatedAt": "2026-10-16",
+  "updatedAt": "2026-12-30",
   "appStoreMetadata": {
     "basicInfo": {
       "appName": "SafeQR",
@@ -12,14 +12,14 @@
       "ja": {
         "displayName": "SafeQR",
         "subtitle": "QRのリンクを開く前に確認",
-        "description": "「このQRコード、開いて大丈夫かな？」と思ったら。\nSafeQRは、リンクに気になる点が見つかると、開く前に注意をお知らせするQRコードリーダーです。\n\n1. QRコードにカメラをかざす\nアプリを開いて、読み取りたいQRコードにカメラを向けるだけ。リンクの注意点を端末内でチェックします。\n\n2. 注意が出たら、開かずに戻れる\n注意や危険の可能性が表示されたら、内容を確認して開くのをやめられます。迷ったときに、いったん立ち止まれます。\n\n3. 読み取ったリンクを、あとから見返す\n履歴は端末内に最大50件保存。読み取った回数や最新の判定を確認でき、不要な履歴は1件ずつでも、まとめてでも削除できます。履歴からリンクを開くときも、あらためてチェックします。\n\nチェックの厳しさは「弱・標準・強」から選べます。注意がないと判定されたリンクは、確認画面を挟まずに開きます。外部チェックをONにしていてチェックが完了しなかった場合は、開く前に確認画面が出ます。\n\n判定は安全性を保証しません。危険なサイトの見逃しや、安全なサイトへの誤警告が起こる可能性があります。リンク先や入力情報を確認してください。\n\n通信とプライバシー\n外部チェックは既定OFFです。ONにすると、Google Safe BrowsingへURL候補のSHA-256先頭4バイトを送り、端末内で完全ハッシュを比較します。URL全文はGoogleへ送りませんが、IP等の通信情報が届き、ハッシュの一部から候補が推測される可能性があります。\n\nタイトル取得とブラウザー表示は対象サイトへ通信します。注意・危険・外部未確認では開封を許可するまで開始しません。取得できたタイトルは端末内の履歴へ保存します。\n\niOS/iPadOS18.5以降に対応。現在のアプリ画面は日本語です。",
+        "description": "「このQRコード、開いて大丈夫かな？」と思ったら。\nSafeQRは、リンクに気になる点が見つかると、開く前に注意をお知らせするQRコードリーダーです。\n\n1. QRコードにカメラをかざす\nアプリを開いて、読み取りたいQRコードにカメラを向けるだけ。リンクの注意点を端末内でチェックします。\n\n2. 注意が出たら、開かずに戻れる\n注意や危険の可能性が表示されたら、内容を確認して開くのをやめられます。迷ったときに、いったん立ち止まれます。\n\n3. 読み取ったリンクを、あとから見返す\n履歴はこの端末に最大50件残ります。読み取り回数や開封を許可した回数、直近の判定がわかります。履歴から開くときも、もう一度チェックします。不要な履歴は1件ずつでも、まとめてでも削除できます。\n\nチェックの厳しさは「弱・標準・強」から選べます。初期設定では、警告がないリンクは自動で開きます。設定から、すべてのリンクを開く前に行き先を確認することもできます。外部チェックをONにしていてチェックが完了しなかった場合は、開く前に確認画面が出ます。\n\n判定は安全性を保証しません。危険なサイトの見逃しや、安全なサイトへの誤警告が起こる可能性があります。リンク先や入力情報を確認してください。\n\n通信とプライバシー\n外部チェックは既定OFFです。ONにすると、Google Safe BrowsingへURL候補のSHA-256先頭4バイトを送り、端末内で完全ハッシュを比較します。URL全文はGoogleへ送りませんが、IP等の通信情報が届き、ハッシュの一部から候補が推測される可能性があります。\n\nブラウザーで開くと対象サイトに接続します。注意・危険・外部未確認の場合、開くかどうかを選ぶまでは接続しません。サイト名の取得は初期設定でオフです。オンにすると、開封を許可した警告のないHTTPSのトップページに限り、履歴用にもう一度アクセスします。\n\n読み取り後の判定や警告への回答などの件数はこの端末で集計します。設定から確認・リセットでき、利用状況を開発者へ送信しません。\n\niOS/iPadOS18.5以降に対応。現在のアプリ画面は日本語です。",
         "keywords": "QRコード,リーダー,スキャナー,URL,履歴,プライバシー",
         "promotionalText": "QRコードにカメラをかざすだけ。リンクに気になる点が見つかると、開く前にお知らせ。注意が出たら開かずに戻れます。読み取ったリンクは履歴から見返せます。"
       },
       "en": {
         "displayName": "SafeQR",
         "subtitle": "Check QR links before opening",
-        "description": "Unsure whether to open a QR-code link?\nSafeQR is a QR-code reader that alerts you before opening a link when it finds something to watch out for.\n\n1. Point your camera at a QR code\nOpen the app and point your camera at the code you want to scan. SafeQR checks the link for potential risks on your device.\n\n2. If a warning appears, you can go back without opening\nWhen a caution or possible danger is shown, you can read the warning and cancel. Take a moment to pause when you are unsure.\n\n3. Find scanned links again\nKeep up to 50 history records on your device. See scan counts and the latest risk result, and delete records individually or all at once. Links opened from history are checked again.\n\nChoose low, standard, or high strictness. Links assessed as having no concerns open without a confirmation screen. If external checks are enabled but cannot be completed, a confirmation screen appears before opening.\n\nRisk checks do not guarantee safety. Risky sites may be missed and harmless sites may be flagged. Check the destination and the information you enter.\n\nNetwork use\nExternal checks are off by default. When enabled, SafeQR sends 4-byte SHA-256 prefixes of URL candidates to Google Safe Browsing and compares full hashes on your device. The raw URL is not sent to Google, but network information such as your IP address is visible and prefixes may allow candidates to be inferred.\n\nTitle retrieval and browsing contact the destination website. They start only after you allow opening when a warning or an unverified result is shown. Retrieved titles are stored with local history.\n\nRequires iOS/iPadOS18.5 or later. The app interface is currently in Japanese.",
+        "description": "Unsure whether to open a QR-code link?\nSafeQR is a QR-code reader that alerts you before opening a link when it finds something to watch out for.\n\n1. Point your camera at a QR code\nOpen the app and point your camera at the code you want to scan. SafeQR checks the link for potential risks on your device.\n\n2. If a warning appears, you can go back without opening\nWhen a caution or possible danger is shown, you can read the warning and cancel. Take a moment to pause when you are unsure.\n\n3. Find scanned links again\nKeep up to 50 history records on your device. See scan counts, opening approvals and the latest check status, and delete records individually or all at once. Links opened from history are checked again.\n\nChoose low, standard, or high strictness. By default, links with no warning open automatically. You can turn on confirmation for every link, including links from history. If external checks are enabled but cannot be completed, a confirmation screen appears before opening.\n\nRisk checks do not guarantee safety. Risky sites may be missed and harmless sites may be flagged. Check the destination and the information you enter.\n\nNetwork use\nExternal checks are off by default. When enabled, SafeQR sends 4-byte SHA-256 prefixes of URL candidates to Google Safe Browsing and compares full hashes on your device. The raw URL is not sent to Google, but network information such as your IP address is visible and prefixes may allow candidates to be inferred.\n\nOpening a link contacts its destination. If you see a warning or an unverified result, SafeQR waits for your approval. Site title lookup is off by default. Turning it on adds a separate request only for an approved HTTPS home page with no warning.\n\nReview and reset local usage counts in Settings. SafeQR keeps these counts on your device and does not send them to the developer.\n\nRequires iOS/iPadOS18.5 or later. The app interface is currently in Japanese.",
         "keywords": "QR,reader,scanner,URL,history,privacy",
         "promotionalText": "Point your camera at a QR code. If SafeQR finds a concern, pause before opening the link. Revisit scanned links in your on-device history."
       }
@@ -32,7 +32,7 @@
         "email": null
       },
       "demoAccountRequired": false,
-      "notes": "申請前の下書き。カメラ画像・動画は保存せず、QRのURLを評価する。外部チェックは既定OFF。ON時はGoogle Safe Browsing v5 hashes.searchへ4byte SHA-256 prefixだけを送り、完全ハッシュは端末内照合。注意・危険・外部未確認では開封確認が必要で、許可前にタイトル取得とブラウザー表示をしない。履歴再訪も同様。タイトル取得は元URLだけでリダイレクトを追わない。判定には見逃し・誤警告があり得る。実機の基本動作、本番API認証、開発用署名/exportは確認済み。別Bundle IDの新規Releaseで初回カメラ拒否の案内・履歴/設定も確認し、通常版データは保持した。カメラ待機10分の記録は完了。CPU高値に対するレイアウト循環修正はPR #28、修正後実機CPUは未確認。利用者判断で30分連続・多数回スキャン等の負荷テストを省略した。Leaks、温度/電池、UI遅延は未確認。運営者はTechGuide合同会社、公開窓口は[問い合わせフォーム](https://techguide.jp/contact/?category=other&subject=SafeQR)と利用者確認済み。サポートURL https://techguide.jp/safeqr/ とプライバシーURL https://techguide.jp/safeqr/privacy/ の公開を確認済み。無料・日本のみ・Apple標準EULAの申請方針は利用者確認済み。当面は無料アプリ単独で提供し会社の集客・有償サービスへの誘導・顧客向けサービスには使わないと利用者確認済み。広告・課金等で収益化しない既存方針と合わせ、Googleの販売・収益目的でないという条件に照合した。Googleの個別承認ではなく用途変更前に再確認する。年齢/App Privacyの確定は未完了。審査用の氏名・電話・メールは利用者確認済みの非公開資料に分離し、公開Gitでは値をnullに保つ。App Store向け配布・アップロード・審査提出は未実施。詳細はrelease-validation.mdを参照する。",
+      "notes": "ログインは不要です。カメラ権限を許可し、HTTP(S)のURLを含むQRコードを読み取ってください。画像や動画は保存しません。\n通常のURLは警告がなければ自動で開きます。「設定」から「すべてのリンクを開く前に確認する」をオンにすると、履歴からの再訪でも、開く前に行き先が表示されます。\n注意の確認には、標準設定で https://paypal.example.invalid/ を内容にしたテスト用QRをお使いください。予約済みのテスト用ドメインです。「やめる（推奨）」で戻ると、リンク先に接続せず履歴に判定が残ります。\nGoogle Safe Browsingは初期設定でオフです。オンにした場合、端末でURL候補から計算したSHA-256の先頭4バイトを照会し、完全なハッシュの比較は端末内で行います。外部チェックが完了しなければ開封確認を表示します。サイト名取得も初期設定でオフです。設定で有効にした場合のみ、警告のないHTTPSトップページの開封許可後に補助リクエストを行い、転送を拒否します。\n端末内の利用状況は設定からリセットできます。履歴は最大50件で個別・一括削除できます。プライバシーポリシー、Apple標準使用許諾契約、お問い合わせ先は設定の「アプリ情報」にあります。",
       "contactStatus": "user_confirmed_private_not_submitted"
     },
     "support": {
@@ -40,7 +40,7 @@
       "supportURL": "https://techguide.jp/safeqr/",
       "privacyPolicyURL": "https://techguide.jp/safeqr/privacy/",
       "contact": "https://techguide.jp/contact/?category=other&subject=SafeQR",
-      "status": "2026-10-16：corporate PR #65を独立レビュー/CI後にマージし、Amplify job70成功。本番サポート/PrivacyはHTTP200、メール表示なし、フォームへの遷移とSafeQR件名の事前入力を確認。審査用連絡先は非公開資料へ分離。"
+      "status": "2026-12-30にサポート、ポリシー、問い合わせフォーム、Apple標準使用許諾契約のHTTP 200を確認。アプリ変更に伴うポリシー改訂案は未公開。審査用連絡先は非公開資料で管理。"
     },
     "pricing": {
       "status": "draft_user_confirmed",
@@ -54,29 +54,30 @@
       "notes": "2026-10-16利用者確認：申請下書きは無料・日本のみ。App Store Connectへの設定保存・提出は未実施。"
     },
     "ageRating": {
-      "status": "unanswered",
+      "status": "draft_review_required",
       "notes": "現実装ではUnrestricted Web Accessありを回答案とする。最終年齢はApp Store Connectの現在の質問・OS・地域・EULA等を確認して確定する。回答保存は未実施。",
-      "questionnaireDraft": "app-store-questionnaire-draft.md"
+      "questionnaireDraft": "app-store-questionnaire-draft.md",
+      "unrestrictedWebAccess": true,
+      "parentalControls": false,
+      "ageAssurance": false,
+      "advertising": false,
+      "chat": false,
+      "userGeneratedContent": false
     },
     "screenshots": {
-      "status": "draft_user_confirmed",
-      "specificationsCheckedAt": "2026-10-16",
+      "status": "updated_draft_pending_review",
+      "specificationsCheckedAt": "2026-12-30",
       "specificationsURL": "https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications",
-      "iphoneDynamicIslandMedium": {
-        "portraitPixels": [
-          1206,
-          2622
-        ]
-      },
       "ipad13": {
         "portraitPixels": [
           2064,
           2752
         ]
       },
-      "notes": "利用者提案に応じ、QRにカメラを向ける使用イメージを導入に追加。写真は生成・実カメラ画面とは異なると注記し、同じ画像内に端末ごとの実際の注意画面を掲載。1枚目を新規作成、2枚目の拒否操作と3枚目の履歴はv2を再利用し各3枚の構成。注意点が見つかると/注意が出たらという条件と見逃し/誤警告を明示。原本と前案は保存。2026-10-16の利用者回答「ok」で6枚・画像内コピーと掲載順を採用。未アップロード・未提出。",
-      "candidateInventory": "store-artwork-v3/README.md",
-      "userConfirmation": {
+      "notes": "2026-10-16採用の構成・コピー・背景を維持し、今回の実装画面で更新した確認案。旧版の承認を新しい画像に引き継がない。未アップロード。",
+      "candidateInventory": "store-artwork-v4/README.md",
+      "previousInventory": "store-artwork-v3/README.md",
+      "previousUserConfirmation": {
         "date": "2026-10-16",
         "scope": "掲載画像6枚と画像内コピー・掲載順",
         "sequence": [
@@ -86,20 +87,26 @@
         ],
         "sourceRevision": "2c6e711fd15686313eedf5b6696f36fb7cebc2b5",
         "record": "https://github.com/tashua314/safe-qr/issues/8"
+      },
+      "iphoneDynamicIslandLarge": {
+        "portraitPixels": [
+          1320,
+          2868
+        ]
       }
     },
     "externalServiceUse": {
       "status": "non_commercial_purpose_user_confirmed",
       "notes": "2026-10-16利用者確認：当面は無料アプリ単独で提供し、会社の集客・有償サービスへの誘導・顧客向けサービスの一部として使う予定はない。広告・有料販売・課金等で収益化しない既存方針と合わせ、販売・収益目的でないという公式条件に沿うと判断する。無料や会社名義という一点だけで判断せず、確認済み用途に基づく判断でGoogleの個別承認ではない。用途変更前には再確認する。収益化開始前にWeb Risk APIへの移行・検証と料金/通信/プライバシー案内の確認を完了する。移行は未実装。",
       "source": "https://developers.google.com/safe-browsing/reference/Appropriate.Usage",
-      "conditionsCheckedAt": "2026-10-16"
+      "conditionsCheckedAt": "2026-12-30"
     },
     "appPrivacy": {
       "status": "draft_requires_verification",
       "questionnaireDraft": "app-store-questionnaire-draft.md",
       "dataCollected": null,
       "tracking": null,
-      "notes": "端末内処理、Google照会、タイトル取得、一般Web閲覧を区別して確認する。第三者の保持・用途等を未確認のままデータ収集なしと確定しない。"
+      "notes": "端末内の設定、利用件数、履歴、プレビュー時間は独自送信しない。外部照会のハッシュ先頭4バイトとIP等の処理・保持、任意のサイト名取得を別途照合して申告する。公開サイトの解析はアプリの利用件数の集計とは別。"
     },
     "licenseAgreement": {
       "status": "draft_user_confirmed",

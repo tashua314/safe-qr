@@ -34,7 +34,8 @@ class SegmentedTableViewCell: UITableViewCell {
     }
 
     private func setupTitleLabel() {
-        titleLabel.font = UIFont.systemFont(ofSize: 16)
+        titleLabel.font = .preferredFont(forTextStyle: .body)
+        titleLabel.numberOfLines = 0
         titleLabel.textColor = .label
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         titleLabel.adjustsFontForContentSizeCategory = true
@@ -57,7 +58,7 @@ class SegmentedTableViewCell: UITableViewCell {
             segmentedControl.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 12),
             segmentedControl.trailingAnchor.constraint(equalTo: titleLabel.trailingAnchor),
             segmentedControl.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -12),
-            segmentedControl.heightAnchor.constraint(equalToConstant: 32)
+            segmentedControl.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)
         ])
     }
 

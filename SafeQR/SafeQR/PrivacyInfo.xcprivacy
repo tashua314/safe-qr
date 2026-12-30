@@ -9,7 +9,7 @@
             <string>NSPrivacyAccessedAPICategoryUserDefaults</string>
             <key>NSPrivacyAccessedAPITypeReasons</key>
             <array>
-                <!-- 自アプリの検出強度と外部チェック設定だけを保存・参照するため。 -->
+                <!-- 自アプリの設定と端末内の利用件数を保存・参照するため。 -->
                 <string>CA92.1</string>
             </array>
         </dict>
