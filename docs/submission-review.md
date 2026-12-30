@@ -1,6 +1,6 @@
 # SafeQR 1.0（1）提出前の確認
 
-2026年12月30日。**App Store配布用IPAの作成・ローカル検証まで完了。アプリの登録、アップロード、TestFlight配信、審査提出、公開は行っていない。** 申請内容を確認してから進める。
+2026年12月30日。**申請前の準備を完了。アプリの登録、アップロード、TestFlight配信、審査提出、公開は行っていない。** 申請内容を確認してから進める。
 
 ## 提供方針
 
@@ -9,10 +9,10 @@
 | 目的 | QRコードの行き先を確認し、気になる場合に開く前に引き返せる。[評価指標と集計範囲](product-metrics.md) |
 | 名称・配布 | SafeQR、ユーティリティ、日本語、日本のみ、無料、Apple標準使用許諾契約。ログイン・広告・アプリ内課金なし |
 | 運営・対象 | TechGuide合同会社。iOS・iPadOS 18.5以降。Bundle ID は jp.techguide.SafeQR |
-| ストア原稿 | [掲載文と審査メモ](app-store-description.md)・[入力項目](app-store-metadata.json)。審査用の氏名・電話・メールは非公開のまま。日本語を掲載し、英語は参考訳 |
-| 画像 | [更新した6枚の一覧](store-artwork-v4/README.md)。既存のコピーと掲載順を維持。新しい画面への差し替え後は未承認 |
+| ストア原稿 | [掲載文と審査メモ](app-store-description.md)・[入力項目](app-store-metadata.json)。審査用の氏名・電話・メールは非公開のまま。日本語掲載文は採用済み。英語は参考訳 |
+| 画像 | [採用版の6枚](store-artwork-v4/README.md)。iPhoneとiPad各3枚を「QRにかざす → 注意が出たら戻る → 履歴を見返す」の順で掲載 |
 | 適用条件 | 収益化・広告・集客目的で使わない方針を[Googleの利用条件](https://developers.google.com/safe-browsing/reference/Appropriate.Usage)と照合。Googleの個別承認を意味しない。用途を変える前にWeb Risk移行を含めて再検討 |
-| 案内 | [サポート](https://techguide.jp/safeqr/)・[ポリシー](https://techguide.jp/safeqr/privacy/)・[問い合わせ](https://techguide.jp/contact/?category=other&subject=SafeQR)・[Apple標準EULA](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/)はHTTP 200を確認。設定から後者3件に移動できる |
+| 案内 | [サポート](https://techguide.jp/safeqr/)・[ポリシー](https://techguide.jp/safeqr/privacy/)・[問い合わせ](https://techguide.jp/contact/?category=other&subject=SafeQR)・[Apple標準EULA](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/)はHTTP 200を確認。設定からポリシー・問い合わせ・Apple標準EULAを開ける |
 
 ## ビルドの確認
 
@@ -27,25 +27,18 @@
 
 配布用IPAのSHA-256は `602ade9422fddddf2875764ed97c54336b60be8b93b5f0ab588aefbae760f8f9`。ローカルでの検証結果であり、Apple側での取込検証は未実施。
 
-## 提出までの確認事項
+## 申請前の確認結果
 
-1. **実機確認**。iPhone 12 ProをWi-Fi接続し、検証版でカメラ準備5回と待機中のCPU・メモリ10分間を[測定済み](release-validation.md)。全5回で1秒未満、CPUの高止まりは再現せず。実機でのVoiceOverの読み上げと操作順は未確認。
-2. **公開文面**。[公開ポリシー改訂案](privacy-policy-draft.md)で、履歴回数の内訳、毎回確認、サイト名取得の初期値と対象、端末内集計の確認・削除方法を整理した。現行サイトは旧版の「訪問回数」等の記述が残る。次節の原稿を反映してからリンク先を再確認する。
-3. **年齢とデータ申告**。[質問別回答案](app-store-questionnaire-draft.md)に沿って自由なWeb閲覧を「あり」とする。Google照会のハッシュ断片・IP等の保持と利用目的、任意のサイト名取得、自社Webの扱いを確認してApp Privacyを確定する。不明を「いいえ」として送信しない。
-4. **最終確認**。新しい画像・原稿を確認し、アプリ登録時に名称の利用可否と年齢の計算結果を確かめる。審査連絡先は非公開資料から入力する。今回の作業範囲ではAppleに送信しない。
+1. **App Privacy**。[データ種別ごとの入力方針](app-store-questionnaire-draft.md)は「収集あり・トラッキングなし」。問い合わせと自社の固定ページ、任意の安全性照会・サイト名取得を含めた。Googleの照会記録の保持期間は公表資料から確定できず、申告に含めた。端末内の件数は開発者に送らない。
+2. **公開ページ**。2026-12-30版の[ポリシー](https://techguide.jp/safeqr/privacy/)と[サポート](https://techguide.jp/safeqr/)で、履歴の回数、集計のリセット、リンクを開く条件、外部通信を案内した。SafeQRの2ページと専用の問い合わせフォームをGA4の対象から外した。[実装との照合記録](privacy-policy-draft.md)
+3. **掲載・審査資料**。承認済み日本語と画像6枚を照合した。審査用の[qr-caution.png](app-review/qr-caution.png)は別添。復号した文字列 `https://paypal.example.invalid` と[審査メモ](app-store-description.md)が一致する。画像は[一覧](store-artwork-v4/overview.png)で確認できる。
+4. **配布候補の固定**。[PR #49](https://github.com/tashua314/safe-qr/pull/49)をレビューと[CI](https://github.com/tashua314/safe-qr/actions/runs/52678212210)の完了後に統合。mainの `b57944e17fd1d3f05e4f2bcf0b142b2be3d08220` におけるアプリのソースとIPA作成時のソースは同一。署名とハッシュを再検証した。[検証記録](release-validation.md)
 
-## 公開ポリシーの差し替え用原稿
+iPhone 12 Proでカメラ準備を5回計測し、全て1秒未満。10分待機中のCPU高止まりは再現しなかった。実機VoiceOverは今回見送り、対応確認済みの表示はしない。
 
-### 2. 端末内の履歴・設定
+## 次にApp Store Connectで行うこと
 
-読み取ったURL、取得できたサイト名、日時、読み取り回数、開封を許可した回数、判定結果と確認状況を、この端末に最大50件保存します。開かなかったURLも含まれます。履歴画面から個別または一括で削除できます。従来の「訪問回数」は読み取りと開封の内訳を区別できないため、更新後の回数を分けて表示します。
-
-安全確認の厳しさ、外部チェック、開く前の確認、サイト名取得の設定を端末内に保存します。読み取り後の判定や警告への回答、外部チェックの件数もこの端末で集計します。「設定」から「この端末の利用状況」を開くと、集計を確認・リセットできます。履歴の削除と集計のリセットは別々に行えます。カメラの準備時間の表示は起動中だけ保持します。
-
-履歴や利用状況を当社に自動送信する機能はありません。アプリでは位置情報や広告識別子を取得しません。OSのバックアップや診断情報の取り扱いは端末の設定や仕様に従います。
-
-### 4. サイト名の取得とリンク先の表示
-
-ブラウザーで開くと、リンク先にURLのパス・クエリやIPアドレスなどが伝わります。サイトのCookieやプライバシーポリシー等が関係します。注意・危険・外部未確認の表示中や「すべてのリンクを開く前に確認する」がオンの場合は、開封を許可するまでそのサイトへ接続しません。外部チェック中も同様です。
-
-「サイト名を取得する」は初期設定でオフです。オンにすると、警告のないHTTPSのトップページを開く際に、履歴にサイト名を表示するため同じアドレスへ追加でアクセスします。認証情報、明示的なポート、追加パス、クエリ、フラグメントを含む場合は対象外です。この追加通信は他のURLへの転送を追いません。ブラウザー内の遷移は別に行われます。
+- 再サインイン後に法人名義、契約・権限、アプリの既存登録と名称の空きを確認。作成前に開発者表示名とSKUを決める。初回のSKU案は `SAFEQR-IOS-001`。既存登録がある場合は重複作成しない。
+- 登録の了解後に上記の掲載情報、プライバシー、価格・地域、権利、年齢、非公開の審査連絡先と添付を設定する。自由なWeb閲覧は「あり」。最終レーティングは画面で確認する。
+- アップロードの了解後に1.0（1）を送信。取込状態と警告を確認し、ビルドを選択する。IPAの `ITSAppUsesNonExemptEncryption` は未設定。[輸出コンプライアンス](https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance/)の質問にはHTTPSとAppleのCryptoKitの使用状況を確認して回答する。
+- 初回は審査後の手動公開を推奨。公開方法を決め、提出の了承を得てから審査へ送信する。
